@@ -1,14 +1,33 @@
+import { useState } from 'react';
 import { GraduationCap, Plus, X } from 'lucide-react';
 import SelectField from './selectField';
-import { EXPERTISE_OPTIONS } from '../../lib/options';
+import { getExpertiseOptions } from '../../lib/options';
 
 const MAX_TRACKS = 6;
+const OTHER = 'Other (type your own)';
 
-export default function ExpertiseTracks({ value, onChange }) {
+export default function ExpertiseTracks({ value, onChange, fieldOfStudy }) {
   const tracks = value && value.length > 0 ? value : [''];
+  const [customRows, setCustomRows] = useState([]);
 
-  const handleChange = (index, next) => {
+  const options = getExpertiseOptions(fieldOfStudy);
+  const needsField = fieldOfStudy === '';
+
+  const setTrack = (index, next) => {
     onChange(tracks.map((t, i) => (i === index ? next : t)));
+  };
+
+  const setCustom = (index, isCustom) => {
+    setCustomRows((prev) => {
+      const rows = [...prev];
+      rows[index] = isCustom;
+      return rows;
+    });
+  };
+
+  const handleSelect = (index, next) => {
+    setCustom(index, next === OTHER);
+    setTrack(index, next === OTHER ? '' : next);
   };
 
   const handleAdd = () => {
@@ -16,6 +35,7 @@ export default function ExpertiseTracks({ value, onChange }) {
   };
 
   const handleRemove = (index) => {
+    setCustomRows((prev) => tracks.map((_, i) => prev[i]).filter((_, i) => i !== index));
     onChange(tracks.filter((_, i) => i !== index));
   };
 
@@ -28,18 +48,31 @@ export default function ExpertiseTracks({ value, onChange }) {
       <div className="space-y-3">
         {tracks.map((track, index) => (
           <div key={index} className="flex items-end gap-2">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <SelectField
                 label={`Track ${index + 1}`}
                 name={`expertise-track-${index + 1}`}
                 icon={GraduationCap}
-                value={track}
-                onChange={(e) => handleChange(index, e.target.value)}
-                options={EXPERTISE_OPTIONS}
-                placeholder="Select an area of expertise"
+                value={customRows[index] ? OTHER : track}
+                onChange={(e) => handleSelect(index, e.target.value)}
+                options={needsField ? [] : [...options, OTHER]}
+                placeholder={
+                  needsField ? 'Select your field of study first' : 'Select an area of expertise'
+                }
                 disabledValues={tracks.filter((_, i) => i !== index)}
                 compact
               />
+              {customRows[index] && (
+                <input
+                  type="text"
+                  value={track}
+                  onChange={(e) => setTrack(index, e.target.value)}
+                  placeholder="Type your area of expertise"
+                  aria-label={`Custom expertise for track ${index + 1}`}
+                  maxLength={80}
+                  className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+              )}
             </div>
             {index > 0 && (
               <button
@@ -55,7 +88,7 @@ export default function ExpertiseTracks({ value, onChange }) {
         ))}
       </div>
 
-      {tracks.length < MAX_TRACKS && (
+      {!needsField && tracks.length < MAX_TRACKS && (
         <button
           type="button"
           onClick={handleAdd}

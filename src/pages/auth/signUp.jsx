@@ -34,7 +34,12 @@ export default function SignUp() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+      // A new field of study clears the old expertise picks
+      ...(name === 'fieldOfStudy' && { expertiseTracks: [''] }),
+    }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
@@ -170,6 +175,8 @@ export default function SignUp() {
           required
         />
         <ExpertiseTracks
+          key={form.fieldOfStudy}
+          fieldOfStudy={form.fieldOfStudy}
           value={form.expertiseTracks}
           onChange={(next) => setForm((prev) => ({ ...prev, expertiseTracks: next }))}
         />

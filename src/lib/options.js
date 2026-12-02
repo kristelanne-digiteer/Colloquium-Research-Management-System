@@ -1,11 +1,5 @@
 // Choices for the dropdowns on Sign up and Account settings.
-// The text of the option is what gets saved in the database.
 
-// ---------------------------------------------------------------------------
-// FIELD OF STUDY (grouped)
-// To edit: each block below is one group. The first line of a block is the group
-// name, the lines under it are the choices. Separate blocks with a blank line.
-// ---------------------------------------------------------------------------
 const FIELD_OF_STUDY_RAW = `
 Agriculture
 Agricultural - General
@@ -750,7 +744,6 @@ const parseGroups = (raw) =>
       return { group, options };
     });
 
-// Used by the "Field of study" dropdown: [{ group: 'Business', options: [...] }, ...]
 export const FIELD_OF_STUDY_GROUPS = parseGroups(FIELD_OF_STUDY_RAW);
 
 export const EXPERTISE_OPTIONS = [
@@ -830,3 +823,92 @@ export const EXPERTISE_OPTIONS = [
   'Visual Design',
   'Writing',
 ];
+
+const EXTRA_FIELD_OF_STUDY_RAW = `
+Computing & Information Technology
+Information Technology
+Information Systems
+Computer Science
+Software Engineering
+Data Science
+Cybersecurity
+Artificial Intelligence
+Multimedia Computing
+
+Communication & Media
+Communication Arts
+Broadcasting
+Development Communication
+Digital Marketing Communication
+Multimedia Journalism
+
+Hospitality & Tourism
+Hospitality Management
+Tourism Management
+Culinary Management
+Events Management
+
+Architecture & Built Environment
+Architecture
+Interior Design
+Environmental Planning
+Construction Technology
+
+Criminology & Public Safety
+Criminology
+Forensic Science
+Disaster Risk Management
+Industrial Security Management
+
+Maritime
+Marine Transportation
+Marine Engineering
+Port & Shipping Management
+`;
+
+FIELD_OF_STUDY_GROUPS.push(...parseGroups(EXTRA_FIELD_OF_STUDY_RAW));
+const list = (text) => text.split(',').map((item) => item.trim());
+
+export const EXPERTISE_BY_GROUP = {
+  Agriculture: list('Crop Production, Soil Science, Animal Husbandry, Sustainable Agriculture, Food Security, Pest Management, Agribusiness, Environmental Science, Research, Statistics'),
+  Business: list('Accounting, Banking, Business Analysis, Economics, Entrepreneurship, Finance, Human Resource Management, Management, Marketing Promotion, Operations, Project Management, Risk Management, Sales Management, Supply Chain Management'),
+  'Community Colleges': list('Teaching, Curriculum Development, Academic Administration, Student Services, Training, Vocational Education, Research'),
+  'Curriculum & Education': list('Teaching, Curriculum Development, Instructional Design, Educational Technology, Assessment & Evaluation, Special Education, Educational Leadership, Training, Research'),
+  Dentistry: list('Oral Health, Orthodontics, Oral Surgery, Periodontics, Prosthodontics, Pediatric Dentistry, Public Health, Clinical Research'),
+  Engineering: list('Process Engineering, Product Development, Robotics, Machine Learning, Structural Analysis, Control Systems, Electronics, Renewable Energy, Quality Assurance, Project Management, Software Development'),
+  'Fine Arts': list('Design, Visual Design, Visual Communication, Photography, Animation, Film Production, Music, Performing Arts, Art History, User Experience Design'),
+  'Health Sciences': list('Nursing, Public Health, Epidemiology, Nutrition, Physical Therapy, Health Education, Patient Care, Health Informatics, Clinical Research'),
+  Humanities: list('Writing, Languages, Linguistics, History, Philosophy, Literature, Cultural Studies, Journalism, Translation, Research'),
+  'K-12 Education': list('Teaching, Classroom Management, Curriculum Development, Early Childhood Education, Special Education, Educational Technology, Assessment & Evaluation'),
+  Law: list('Compliance, Constitutional Law, Criminal Law, Corporate Law, International Law, Intellectual Property, Human Rights, Data Privacy, Legal Research'),
+  Medicine: list('Medicine, Clinical Research, Epidemiology, Public Health, Surgery, Pediatrics, Internal Medicine, Genetics, Neuroscience, Health Informatics'),
+  Pharmacy: list('Pharmacology, Clinical Pharmacy, Pharmaceutics, Medicinal Chemistry, Toxicology, Drug Development, Quality Assurance, Clinical Research'),
+  Sciences: list('Biology, Chemistry, Physics, Mathematics, Statistics, Environmental Science, Computer Science, Data Analysis, Materials Science, Research'),
+  'Senior Administration': list('Academic Administration, Management, Planning, Finance, Human Resource Management, Student Services, Public Relations, Quality Assurance'),
+  'Social Sciences': list('Psychology, Sociology, Political Science, Economics, Anthropology, Public Policy, Criminology, Gender Studies, Survey Research, Data Analysis'),
+  'Staff & Non-Managerial Professionals': list('Administrative Support, Customer Service, Records Management, Information Technology, Library Services, Scheduling, Technical Writing, Maintenance & Repair'),
+  'Veterinary Medicine': list('Animal Health, Veterinary Surgery, Parasitology, Pathology, Pharmacology, Epidemiology, Animal Nutrition, Clinical Research'),
+  'Computing & Information Technology': list('Software Development, Software Design, Web Development, Mobile Development, Database Management, Networking, Cloud Computing, DevOps, Information Security, Data Analysis, Machine Learning, User Experience Design'),
+  'Communication & Media': list('Journalism, Public Relations, Public Speaking, Marketing Communications, Media Production, Writing, Visual Communication'),
+  'Hospitality & Tourism': list('Hospitality, Restaurant Business, Cooking, Tourism Planning, Event Management, Customer Service'),
+  'Architecture & Built Environment': list('Architectural Design, Urban Planning, Interior Design, Construction, Sustainable Design, Project Management'),
+  'Criminology & Public Safety': list('Criminology, Forensic Science, Law Enforcement, Disaster Management, Information Security, Risk Management'),
+  Maritime: list('Navigation, Marine Engineering, Maritime Safety, Logistics, Port Operations, Maintenance & Repair'),
+};
+
+const newExpertise = Object.values(EXPERTISE_BY_GROUP)
+  .flat()
+  .filter((item) => !EXPERTISE_OPTIONS.includes(item));
+EXPERTISE_OPTIONS.push(...new Set(newExpertise));
+EXPERTISE_OPTIONS.sort();
+
+export const getExpertiseOptions = (fieldOfStudy) => {
+  if (fieldOfStudy === undefined) return EXPERTISE_OPTIONS;
+  if (!fieldOfStudy) return [];
+
+  const matches = FIELD_OF_STUDY_GROUPS.filter((g) => g.options.includes(fieldOfStudy)).flatMap(
+    (g) => EXPERTISE_BY_GROUP[g.group] || [],
+  );
+
+  return matches.length ? [...new Set(matches)].sort() : EXPERTISE_OPTIONS;
+};
