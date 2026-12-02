@@ -11,7 +11,7 @@ import PhotoDropzone from '../../components/common/photoDropzone';
 import { useAuth } from '../../context/authContext';
 import { FIELD_OF_STUDY_GROUPS } from '../../lib/options';
 
-const MAX = { fullName: 100, email: 254, password: 64, affiliation: 150 };
+const MAX = { fullName: 100, email: 254, password: 64, confirmPassword: 64, affiliation: 150 };
 
 // Keeps digits only and stops at the length of a Philippine mobile number
 const cleanPhone = (input) => {
@@ -45,7 +45,9 @@ export default function SignUp() {
 
   const handleChange = (e) => {
     const { name } = e.target;
-    const value = name === 'phone' ? cleanPhone(e.target.value) : e.target.value;
+    // Enforce the limits here: clean the phone number, cut other fields at their maximum
+    const value =
+      name === 'phone' ? cleanPhone(e.target.value) : e.target.value.slice(0, MAX[name]);
     setForm((prev) => ({
       ...prev,
       [name]: value,
