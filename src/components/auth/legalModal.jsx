@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
-// DRAFT text. Replace the [bracketed] parts and have it reviewed before launch.
 const DOCUMENTS = {
   terms: {
     title: 'Terms of Service',
@@ -12,17 +11,17 @@ const DOCUMENTS = {
       ['4. Peer review', 'Reviewers must keep submissions confidential, declare conflicts of interest, and not use unpublished work for their own benefit.'],
       ['5. Acceptable use', 'Do not plagiarize, falsify data, impersonate others, upload harmful files, or try to access data you are not authorized to see.'],
       ['6. Suspension', 'Accounts that break these Terms may be suspended or removed.'],
-      ['7. Changes and contact', 'We will notify users of important changes to these Terms. Questions: [contact email].'],
+      ['7. Changes and contact', 'We will notify users of important changes to these Terms. Questions: colloquium@myquestions.com'],
     ],
   },
   privacy: {
     title: 'Privacy Policy',
     sections: [
-      ['1. Who we are', 'Colloquium is operated by [organization name]. Contact for privacy concerns: [contact email].'],
+      ['1. Who we are', 'Colloquium is operated by Polytechnic University of the Philippines. Contact for privacy concerns: colloquium@concerns.com.'],
       ['2. What we collect', 'Name, email address, password, professional affiliation, field of study, areas of expertise, phone number, optional profile photo, your submissions and reviews, and basic account details from Google if you sign in with it.'],
       ['3. Why we use it', 'To create and secure your account, manage submissions, match reviewers, and send notices about your account and the conference.'],
-      ['4. How it is processed and shared', 'Your data is stored electronically by [hosting and database providers]. Relevant details may be seen by conference organizers, administrators and reviewers. We do not sell your data.'],
-      ['5. How long we keep it', 'We keep your data for [retention period], then delete or anonymize it unless the law requires us to keep it.'],
+      ['4. How it is processed and shared', 'Your data is stored electronically by us. Relevant details may be seen by conference organizers, administrators and reviewers. We do not sell your data.'],
+      ['5. How long we keep it', 'We keep your data for a year, then delete or anonymize it unless the law requires us to keep it.'],
       ['6. Your rights', 'Under the Data Privacy Act of 2012 (Republic Act No. 10173), you may ask to be informed about, access, correct, block or remove your data, obtain a copy of it, claim damages where the law allows, and file a complaint with the National Privacy Commission.'],
     ],
   },
