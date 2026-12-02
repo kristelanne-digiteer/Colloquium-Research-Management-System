@@ -11,6 +11,15 @@ import PhotoDropzone from '../../components/common/photoDropzone';
 import { useAuth } from '../../context/authContext';
 import { FIELD_OF_STUDY_GROUPS } from '../../lib/options';
 
+const MAX = { fullName: 100, email: 254, password: 64, affiliation: 150 };
+
+// Keeps digits only and stops at the length of a Philippine mobile number
+const cleanPhone = (input) => {
+  const digits = input.replace(/\D/g, '');
+  if (input.trim().startsWith('+')) return `+${digits.slice(0, 12)}`;
+  return digits.slice(0, digits.startsWith('63') ? 12 : 11);
+};
+
 export default function SignUp() {
   const navigate = useNavigate();
   const { signUp, signInWithGoogle } = useAuth();
@@ -35,7 +44,8 @@ export default function SignUp() {
   const [formError, setFormError] = useState('');
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    const value = name === 'phone' ? cleanPhone(e.target.value) : e.target.value;
     setForm((prev) => ({
       ...prev,
       [name]: value,
@@ -49,13 +59,15 @@ export default function SignUp() {
     const nextErrors = {};
     if (!form.fullName.trim()) nextErrors.fullName = 'Full name is required.';
     if (!/^\S+@\S+\.\S+$/.test(form.email)) nextErrors.email = 'Enter a valid email address.';
-    if (form.password.length < 8) nextErrors.password = 'Password must be at least 8 characters.';
+    if (form.password.length < 8 || form.password.length > MAX.password)
+      nextErrors.password = `Password must be 8 to ${MAX.password} characters.`;
     if (form.confirmPassword !== form.password)
       nextErrors.confirmPassword = 'Passwords do not match.';
     if (!form.affiliation.trim())
       nextErrors.affiliation = 'Professional affiliation is required.';
     if (!form.fieldOfStudy.trim()) nextErrors.fieldOfStudy = 'Field of study is required.';
-    if (!/^[0-9+()\-\s]{7,20}$/.test(form.phone)) nextErrors.phone = 'Enter a valid phone number.';
+    if (!/^(09|\+?639)\d{9}$/.test(form.phone))
+      nextErrors.phone = 'Enter a valid mobile number, e.g. 09171234567.';
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -116,6 +128,8 @@ export default function SignUp() {
           onChange={handleChange}
           error={errors.fullName}
           autoComplete="name"
+          maxLength={MAX.fullName}
+          hint={`${form.fullName.length}/${MAX.fullName} characters`}
           required
         />
         <FormInput
@@ -128,6 +142,8 @@ export default function SignUp() {
           onChange={handleChange}
           error={errors.email}
           autoComplete="email"
+          maxLength={MAX.email}
+          hint={`Maximum ${MAX.email} characters`}
           required
         />
         <FormInput
@@ -136,6 +152,8 @@ export default function SignUp() {
           type="password"
           icon={Lock}
           placeholder="At least 8 characters"
+          maxLength={MAX.password}
+          hint={`8 to ${MAX.password} characters`}
           value={form.password}
           onChange={handleChange}
           error={errors.password}
@@ -148,6 +166,7 @@ export default function SignUp() {
           type="password"
           icon={Lock}
           placeholder="Re-enter your password"
+          maxLength={MAX.password}
           value={form.confirmPassword}
           onChange={handleChange}
           error={errors.confirmPassword}
@@ -163,6 +182,8 @@ export default function SignUp() {
           onChange={handleChange}
           error={errors.affiliation}
           autoComplete="organization"
+          maxLength={MAX.affiliation}
+          hint={`${form.affiliation.length}/${MAX.affiliation} characters`}
           required
         />
         <SelectField
@@ -187,7 +208,9 @@ export default function SignUp() {
           name="phone"
           type="tel"
           icon={Phone}
-          placeholder="+63 9XX XXX XXXX"
+          placeholder="09XXXXXXXXX or +639XXXXXXXXX"
+          inputMode="tel"
+          hint="11 digits starting with 09, or +63 followed by 10 digits"
           value={form.phone}
           onChange={handleChange}
           error={errors.phone}
