@@ -2,7 +2,7 @@ import { GraduationCap } from 'lucide-react';
 
 export default function AuthLayout({ children, title, subtitle }) {
   return (
-    <div className="flex min-h-screen w-full bg-surface-muted dark:bg-surface-dark">
+    <div className="flex min-h-screen w-full bg-surface-muted dark:bg-surface-dark lg:h-screen lg:overflow-hidden">
       {/* Branding panel — hidden on small screens */}
       <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-primary-700 p-8 text-white lg:flex xl:p-12">
         <div className="flex items-center gap-2">
@@ -31,8 +31,8 @@ export default function AuthLayout({ children, title, subtitle }) {
       </div>
 
       {/* Form panel */}
-      <div className="flex w-full min-w-0 flex-col justify-center px-6 py-10 sm:px-10 lg:w-1/2 xl:px-24">
-        <div className="mx-auto w-full max-w-sm">
+      <div className="flex w-full min-w-0 flex-col px-6 py-10 sm:px-10 lg:w-1/2 lg:overflow-y-auto xl:px-24">
+        <div className="mx-auto my-auto w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2 lg:hidden">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-600 text-white">
               <GraduationCap className="h-5 w-5" />
