@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, User, Building2, BookOpen, Phone } from 'lucide-react';
 import AuthLayout from '../../components/auth/authLayout';
+import LegalModal from '../../components/auth/legalModal';
 import FormInput from '../../components/common/formInput';
 import SelectField from '../../components/common/selectField';
 import ExpertiseTracks from '../../components/common/expertiseTracks';
@@ -27,6 +28,7 @@ export default function SignUp() {
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [legalDoc, setLegalDoc] = useState(null);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -206,18 +208,34 @@ export default function SignUp() {
           />
         </div>
 
-        <label className="flex items-start gap-2.5 pt-1 text-sm text-slate-600 dark:text-slate-400">
+        <div className="flex items-start gap-2.5 pt-1 text-sm text-slate-600 dark:text-slate-400">
           <input
+            id="agree"
             type="checkbox"
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
             className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
           />
-          <span>
-            I agree to the <span className="font-medium text-primary-600">Terms of Service</span>{' '}
-            and <span className="font-medium text-primary-600">Privacy Policy</span>.
-          </span>
-        </label>
+          <p>
+            <label htmlFor="agree">I agree to the</label>{' '}
+            <button
+              type="button"
+              onClick={() => setLegalDoc('terms')}
+              className="font-medium text-primary-600 underline"
+            >
+              Terms of Service
+            </button>{' '}
+            and{' '}
+            <button
+              type="button"
+              onClick={() => setLegalDoc('privacy')}
+              className="font-medium text-primary-600 underline"
+            >
+              Privacy Policy
+            </button>
+            .
+          </p>
+        </div>
 
         {formError && (
           <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 dark:bg-red-950/40">
@@ -253,6 +271,7 @@ export default function SignUp() {
           </Link>
         </p>
       </form>
+      <LegalModal type={legalDoc} onClose={() => setLegalDoc(null)} />
     </AuthLayout>
   );
 }
