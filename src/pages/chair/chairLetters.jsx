@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Eye, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Eye, Plus, Search, Trash2, X } from 'lucide-react';
 import { useChair } from '../../context/chairContext';
 import ChairButton from '../../components/chair/chairButton';
 import LetterEditor from '../../components/chair/letterEditor';
@@ -17,6 +17,17 @@ export default function ChairLetters() {
   const [newTemplate, setNewTemplate] = useState('ACCEPTED');
   const paper = open && submissions.find((s) => s.id === open.paperId);
 
+  // Searchable paper picker. The letters table below only shows the picked paper's letters.
+  const [query, setQuery] = useState('');
+  const [listOpen, setListOpen] = useState(false);
+  const picked = submissions.find((s) => s.id === newPaper);
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return submissions.filter((s) => !q || `${s.id} ${s.title}`.toLowerCase().includes(q));
+  }, [submissions, query]);
+  const shownLetters = newPaper ? letters.filter((l) => l.trackingId === newPaper) : letters;
+  const choose = (id) => { setNewPaper(id); setQuery(''); setListOpen(false); };
+
   const templateFor = (type) =>
     Object.entries(LETTER_TEMPLATES).find(([, t]) => type.startsWith(t.label))?.[0] ?? 'ACCEPTED';
 
@@ -28,12 +39,44 @@ export default function ChairLetters() {
       </p>
 
       <div className="mt-8 flex flex-wrap items-end gap-3 rounded-2xl border border-secondary-200 bg-white p-5 shadow-card dark:border-secondary-800 dark:bg-secondary-900">
-        <div className="min-w-[220px] flex-1">
+        <div className="relative min-w-[220px] flex-1">
           <label className="mb-1 block text-xs font-semibold text-secondary-500" htmlFor="nl-paper">Paper</label>
-          <select id="nl-paper" value={newPaper} onChange={(e) => setNewPaper(e.target.value)} className="w-full rounded-lg border border-secondary-300 bg-white px-3 py-2 text-sm dark:border-secondary-700 dark:bg-secondary-800">
-            <option value="">Select a submission...</option>
-            {submissions.map((s) => <option key={s.id} value={s.id}>{s.id} - {s.title.slice(0, 60)}</option>)}
-          </select>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary-400" />
+            <input
+              id="nl-paper"
+              type="text"
+              autoComplete="off"
+              value={listOpen ? query : picked ? `${picked.id} - ${picked.title}` : query}
+              onFocus={() => { setListOpen(true); setQuery(''); }}
+              onChange={(e) => { setQuery(e.target.value); setListOpen(true); }}
+              onBlur={() => setTimeout(() => setListOpen(false), 150)}
+              placeholder="Search by title or tracking #..."
+              className="w-full rounded-lg border border-secondary-300 bg-white py-2 pl-9 pr-9 text-sm dark:border-secondary-700 dark:bg-secondary-800"
+            />
+            {newPaper && (
+              <button type="button" aria-label="Clear selected paper" onMouseDown={(e) => e.preventDefault()} onClick={() => choose('')} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-secondary-400 hover:text-secondary-700">
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          {listOpen && (
+            <ul role="listbox" className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-secondary-200 bg-white shadow-card dark:border-secondary-700 dark:bg-secondary-800">
+              {matches.length === 0 && <li className="px-3 py-2 text-sm text-secondary-500">No matching paper.</li>}
+              {matches.map((s) => (
+                <li
+                  key={s.id}
+                  role="option"
+                  aria-selected={s.id === newPaper}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => choose(s.id)}
+                  className={`cursor-pointer px-3 py-2 text-sm hover:bg-secondary-100 dark:hover:bg-secondary-700 ${s.id === newPaper ? 'bg-secondary-50 font-semibold' : ''}`}
+                >
+                  <span className="font-semibold">{s.id}</span> - {s.title}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div>
           <label className="mb-1 block text-xs font-semibold text-secondary-500" htmlFor="nl-template">Template</label>
@@ -57,10 +100,10 @@ export default function ChairLetters() {
             </tr>
           </thead>
           <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
-            {letters.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-secondary-500">No letters yet. Create one above.</td></tr>
+            {shownLetters.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-secondary-500">{newPaper ? 'No letters for this paper yet. Create one above.' : 'No letters yet. Create one above.'}</td></tr>
             )}
-            {letters.map((l) => (
+            {shownLetters.map((l) => (
               <tr key={l.id}>
                 <td className="px-4 py-3 font-bold text-secondary-900 dark:text-white">{l.id}</td>
                 <td className="px-4 py-3">{l.type}</td>
