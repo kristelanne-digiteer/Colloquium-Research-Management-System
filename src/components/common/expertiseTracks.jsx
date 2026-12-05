@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GraduationCap, Plus, Search, X } from 'lucide-react';
 import SelectField from './selectField';
@@ -138,6 +139,20 @@ export default function ExpertiseTracks({ value, onChange, fieldOfStudy }) {
   const tracks = value && value.length > 0 ? value : [''];
   const [customRows, setCustomRows] = useState([]);
 
+=======
+import { useState } from 'react';
+import { GraduationCap, Plus, X } from 'lucide-react';
+import SelectField from './selectField';
+import { getExpertiseOptions } from '../../lib/options';
+
+const MAX_TRACKS = 6;
+const OTHER = 'Other (type your own)';
+
+export default function ExpertiseTracks({ value, onChange, fieldOfStudy }) {
+  const tracks = value && value.length > 0 ? value : [''];
+  const [customRows, setCustomRows] = useState([]);
+
+>>>>>>> origin/main
   const options = getExpertiseOptions(fieldOfStudy);
   const needsField = fieldOfStudy === '';
 

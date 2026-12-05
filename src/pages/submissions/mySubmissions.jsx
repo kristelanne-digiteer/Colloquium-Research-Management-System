@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { supabase, isBackendConfigured } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/authContext';
@@ -8,6 +9,9 @@ import SelectField from '../../components/common/selectField';
 import { TRACK_GROUPS } from '../../lib/options';
 import ReviewSheetModal from '../../components/common/reviewSheetModal';
 import { validateManuscript } from '../../lib/pdfCheck';
+=======
+import React, { useState, useMemo } from 'react';
+>>>>>>> origin/main
 =======
 import React, { useState, useMemo } from 'react';
 >>>>>>> origin/main
@@ -32,9 +36,13 @@ import {
   AlertCircle,
   Eye,
 <<<<<<< HEAD
+<<<<<<< HEAD
   GraduationCap,
   Trash2,
   Plus
+=======
+  GraduationCap
+>>>>>>> origin/main
 =======
   GraduationCap
 >>>>>>> origin/main
@@ -51,7 +59,11 @@ export default function MySubmissions() {
   // Refresh spinner state
   const [isRefreshing, setIsRefreshing] = useState(false);
 <<<<<<< HEAD
+<<<<<<< HEAD
   const [lastUpdated, setLastUpdated] = useState('Not yet loaded');
+=======
+  const [lastUpdated, setLastUpdated] = useState('Nov 7, 2026 • 07:48 PM');
+>>>>>>> origin/main
 =======
   const [lastUpdated, setLastUpdated] = useState('Nov 7, 2026 • 07:48 PM');
 >>>>>>> origin/main
@@ -65,16 +77,20 @@ export default function MySubmissions() {
   const [newPaperCategory, setNewPaperCategory] = useState('');
   const [leadAuthor, setLeadAuthor] = useState('');
 <<<<<<< HEAD
+<<<<<<< HEAD
   const [otherAuthors, setOtherAuthors] = useState([]); // co-authors besides the lead author
   const [fileError, setFileError] = useState('');
   const [isCheckingFile, setIsCheckingFile] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 =======
 >>>>>>> origin/main
+=======
+>>>>>>> origin/main
   const [newPaperAbstract, setNewPaperAbstract] = useState('');
   const [uploadedFile, setUploadedFile] = useState(null);
   const [isSubmittedSuccess, setIsSubmittedSuccess] = useState(false);
 
+<<<<<<< HEAD
 <<<<<<< HEAD
   const { user, profile } = useAuth();
   const [papers, setPapers] = useState([]);
@@ -181,6 +197,8 @@ export default function MySubmissions() {
     return () => { supabase.removeChannel(channel); };
   }, [loadPapers, user]);
 =======
+=======
+>>>>>>> origin/main
   // Initial Papers Data
   const initialPapers = [
     {
@@ -245,6 +263,9 @@ export default function MySubmissions() {
   ];
 
   const [papers, setPapers] = useState(initialPapers);
+<<<<<<< HEAD
+>>>>>>> origin/main
+=======
 >>>>>>> origin/main
 
   // Dynamic Metrics counts
@@ -282,6 +303,7 @@ export default function MySubmissions() {
     ['Approved', 'Resubmission', 'Declined'].includes(paper.status)
   );
 
+<<<<<<< HEAD
 <<<<<<< HEAD
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -334,6 +356,8 @@ export default function MySubmissions() {
     await loadPapers();
     setIsSubmitting(false);
 =======
+=======
+>>>>>>> origin/main
   // Refresh Click Handler
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -369,6 +393,9 @@ export default function MySubmissions() {
       abstract: newPaperAbstract || 'No abstract summary provided.'
     };
     setPapers([newDoc, ...papers]);
+<<<<<<< HEAD
+>>>>>>> origin/main
+=======
 >>>>>>> origin/main
     setIsSubmittedSuccess(true);
     setTimeout(() => {
@@ -376,6 +403,7 @@ export default function MySubmissions() {
       setNewPaperTitle('');
       setNewPaperCategory('');
       setLeadAuthor('');
+<<<<<<< HEAD
 <<<<<<< HEAD
       setOtherAuthors([]);
       setFileError('');
@@ -402,10 +430,15 @@ export default function MySubmissions() {
     setUploadFile(file);
     setUploadedFile(file.name);
 =======
+=======
+>>>>>>> origin/main
       setNewPaperAbstract('');
       setUploadedFile(null);
       setActiveSubTab('Author Tracking');
     }, 1500);
+<<<<<<< HEAD
+>>>>>>> origin/main
+=======
 >>>>>>> origin/main
   };
 
@@ -511,6 +544,7 @@ export default function MySubmissions() {
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[#1B3C53]">Research Category / Track *</label>
 <<<<<<< HEAD
+<<<<<<< HEAD
                 <SelectField
                   name="paperCategory"
                   value={newPaperCategory}
@@ -519,6 +553,8 @@ export default function MySubmissions() {
                   placeholder="Type to search a category (or leave blank to auto-assign)"
                   clearable
 =======
+=======
+>>>>>>> origin/main
                 <input
                   type="text"
                   required
@@ -526,6 +562,9 @@ export default function MySubmissions() {
                   onChange={(e) => setNewPaperCategory(e.target.value)}
                   placeholder="Enter research category or track..."
                   className="w-full px-4 py-2.5 bg-[#F9F3EF] border border-[#D2C1B6]/40 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#456882] focus:bg-white"
+<<<<<<< HEAD
+>>>>>>> origin/main
+=======
 >>>>>>> origin/main
                 />
               </div>
@@ -541,6 +580,7 @@ export default function MySubmissions() {
                   className="w-full px-4 py-2.5 bg-[#F9F3EF] border border-[#D2C1B6]/40 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#456882] focus:bg-white"
                 />
               </div>
+<<<<<<< HEAD
 <<<<<<< HEAD
 
               <div className="space-y-1.5 md:col-span-2">
@@ -576,6 +616,8 @@ export default function MySubmissions() {
               </div>
 =======
 >>>>>>> origin/main
+=======
+>>>>>>> origin/main
             </div>
 
             <div className="space-y-1.5">
@@ -591,6 +633,7 @@ export default function MySubmissions() {
             </div>
 
             <div className="space-y-1.5">
+<<<<<<< HEAD
 <<<<<<< HEAD
               <label className="text-xs font-bold text-[#1B3C53]">Manuscript File (PDF only) *</label>
               <div
@@ -618,6 +661,8 @@ export default function MySubmissions() {
 
             {submitError && <p role="alert" className="text-xs font-semibold text-red-600">{submitError}</p>}
 =======
+=======
+>>>>>>> origin/main
               <label className="text-xs font-bold text-[#1B3C53]">Manuscript File (PDF or DOCX) *</label>
               <div className="border-2 border-dashed border-[#D2C1B6] bg-[#F9F3EF]/50 hover:bg-[#F9F3EF] rounded-2xl p-6 text-center cursor-pointer transition-colors">
                 <UploadCloud className="w-8 h-8 text-[#456882] mx-auto mb-2" />
@@ -635,6 +680,9 @@ export default function MySubmissions() {
               </div>
             </div>
 
+<<<<<<< HEAD
+>>>>>>> origin/main
+=======
 >>>>>>> origin/main
             <div className="flex justify-end space-x-3 pt-3 border-t border-slate-100">
               <button
@@ -647,8 +695,12 @@ export default function MySubmissions() {
               <button
                 type="submit"
 <<<<<<< HEAD
+<<<<<<< HEAD
                 disabled={isSubmitting}
                 className="disabled:opacity-60 px-6 py-2.5 text-xs font-bold text-white bg-[#1B3C53] hover:bg-[#456882] rounded-xl flex items-center space-x-2 transition-colors shadow-sm"
+=======
+                className="px-6 py-2.5 text-xs font-bold text-white bg-[#1B3C53] hover:bg-[#456882] rounded-xl flex items-center space-x-2 transition-colors shadow-sm"
+>>>>>>> origin/main
 =======
                 className="px-6 py-2.5 text-xs font-bold text-white bg-[#1B3C53] hover:bg-[#456882] rounded-xl flex items-center space-x-2 transition-colors shadow-sm"
 >>>>>>> origin/main
@@ -893,6 +945,7 @@ export default function MySubmissions() {
                     </div>
 
 <<<<<<< HEAD
+<<<<<<< HEAD
                     <div className="flex w-full sm:w-auto items-center gap-2">
                       <button
                         type="button"
@@ -913,6 +966,8 @@ export default function MySubmissions() {
                       </button>
                     </div>
 =======
+=======
+>>>>>>> origin/main
                     <button
                       onClick={() => setSelectedPaper(paper)}
                       className="w-full sm:w-auto px-4 py-2 border-2 border-[#456882] text-[#456882] hover:bg-[#456882] hover:text-white text-xs font-bold rounded-xl transition-all duration-200 flex items-center justify-center space-x-1 shadow-sm"
@@ -920,6 +975,9 @@ export default function MySubmissions() {
                       <span>View Details</span>
                       <ChevronRight className="w-4 h-4" />
                     </button>
+<<<<<<< HEAD
+>>>>>>> origin/main
+=======
 >>>>>>> origin/main
                   </div>
                 </div>
@@ -1067,6 +1125,7 @@ export default function MySubmissions() {
 
       {/* PAPER DETAIL MODAL */}
 <<<<<<< HEAD
+<<<<<<< HEAD
       {paperToDelete && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
@@ -1101,6 +1160,8 @@ export default function MySubmissions() {
         </div>
       )}
 
+=======
+>>>>>>> origin/main
 =======
 >>>>>>> origin/main
       {selectedPaper && (
@@ -1154,7 +1215,11 @@ export default function MySubmissions() {
                 <div className="flex items-center justify-between mb-3">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-black">
 <<<<<<< HEAD
+<<<<<<< HEAD
                     Peer Review Reports ({selectedPaper.reviewProgress})
+=======
+                    Peer Review Reports ({selectedPaper.reviewProgress}/3)
+>>>>>>> origin/main
 =======
                     Peer Review Reports ({selectedPaper.reviewProgress}/3)
 >>>>>>> origin/main
@@ -1170,7 +1235,11 @@ export default function MySubmissions() {
                         <div className="flex items-center space-x-2">
                           {/* Rating: lalabas lang kapag HINDI "For Review" */}
 <<<<<<< HEAD
+<<<<<<< HEAD
                           {rev.rating && (
+=======
+                          {selectedPaper.status !== 'For Review' && rev.rating && (
+>>>>>>> origin/main
 =======
                           {selectedPaper.status !== 'For Review' && rev.rating && (
 >>>>>>> origin/main
@@ -1184,6 +1253,7 @@ export default function MySubmissions() {
                       
                       {/* Comments/Feedback: lalabas lang kapag HINDI "For Review" */}
 <<<<<<< HEAD
+<<<<<<< HEAD
                       {rev.comments && (
                         <p className="line-clamp-3 whitespace-pre-wrap text-xs text-slate-600 italic">"{rev.comments}"</p>
                       )}
@@ -1195,10 +1265,16 @@ export default function MySubmissions() {
                         <p className="text-xs text-slate-600 italic">"{rev.comments}"</p>
                       )}
 >>>>>>> origin/main
+=======
+                      {selectedPaper.status !== 'For Review' && rev.comments && (
+                        <p className="text-xs text-slate-600 italic">"{rev.comments}"</p>
+                      )}
+>>>>>>> origin/main
                     </div>
                   ))}
                 </div>
               </div>
+<<<<<<< HEAD
 <<<<<<< HEAD
 
               <PaperManage
@@ -1208,6 +1284,8 @@ export default function MySubmissions() {
                 onChanged={async () => { await loadPapers(); setSelectedPaper(null); }}
                 onDeleted={async () => { setSelectedPaper(null); await loadPapers(); }}
               />
+=======
+>>>>>>> origin/main
 =======
 >>>>>>> origin/main
             </div>
@@ -1233,10 +1311,13 @@ export default function MySubmissions() {
       )}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
       {sheet && selectedPaper && (
         <ReviewSheetModal review={sheet} trackingNumber={selectedPaper.id} title={selectedPaper.title} onClose={() => setSheet(null)} />
       )}
 
+=======
+>>>>>>> origin/main
 =======
 >>>>>>> origin/main
       {/* PDF / NOTICE PREVIEWER MODAL */}

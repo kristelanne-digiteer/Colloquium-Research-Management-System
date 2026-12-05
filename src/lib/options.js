@@ -825,6 +825,7 @@ export const EXPERTISE_OPTIONS = [
 ];
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 // ---------------------------------------------------------------------------
 // TRACKS: one list shared by Field of study, Field of expertise (Account settings / Sign up)
 // and the Research Category / Track on the Author submission form.
@@ -842,6 +843,8 @@ const TRACK_TO_GROUP = {};
 TRACK_GROUPS.forEach((g) => g.options.forEach((o) => { if (!(o in TRACK_TO_GROUP)) TRACK_TO_GROUP[o] = g.group; }));
 export const groupOfTrack = (item) => TRACK_TO_GROUP[item] ?? 'Other Skills';
 =======
+=======
+>>>>>>> origin/main
 const EXTRA_FIELD_OF_STUDY_RAW = `
 Computing & Information Technology
 Information Technology
@@ -929,5 +932,9 @@ export const getExpertiseOptions = (fieldOfStudy) => {
   );
 
   return matches.length ? [...new Set(matches)].sort() : EXPERTISE_OPTIONS;
+<<<<<<< HEAD
+};
+>>>>>>> origin/main
+=======
 };
 >>>>>>> origin/main
