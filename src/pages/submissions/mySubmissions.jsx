@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { supabase, isBackendConfigured } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/authContext';
@@ -7,6 +8,9 @@ import SelectField from '../../components/common/selectField';
 import { TRACK_GROUPS } from '../../lib/options';
 import ReviewSheetModal from '../../components/common/reviewSheetModal';
 import { validateManuscript } from '../../lib/pdfCheck';
+=======
+import React, { useState, useMemo } from 'react';
+>>>>>>> origin/main
 import {
   FileText,
   Search,
@@ -27,9 +31,13 @@ import {
   Send,
   AlertCircle,
   Eye,
+<<<<<<< HEAD
   GraduationCap,
   Trash2,
   Plus
+=======
+  GraduationCap
+>>>>>>> origin/main
 } from 'lucide-react';
 
 export default function MySubmissions() {
@@ -42,7 +50,11 @@ export default function MySubmissions() {
 
   // Refresh spinner state
   const [isRefreshing, setIsRefreshing] = useState(false);
+<<<<<<< HEAD
   const [lastUpdated, setLastUpdated] = useState('Not yet loaded');
+=======
+  const [lastUpdated, setLastUpdated] = useState('Nov 7, 2026 • 07:48 PM');
+>>>>>>> origin/main
 
   // Selected Paper Modal State
   const [selectedPaper, setSelectedPaper] = useState(null);
@@ -52,14 +64,18 @@ export default function MySubmissions() {
   const [newPaperTitle, setNewPaperTitle] = useState('');
   const [newPaperCategory, setNewPaperCategory] = useState('');
   const [leadAuthor, setLeadAuthor] = useState('');
+<<<<<<< HEAD
   const [otherAuthors, setOtherAuthors] = useState([]); // co-authors besides the lead author
   const [fileError, setFileError] = useState('');
   const [isCheckingFile, setIsCheckingFile] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+=======
+>>>>>>> origin/main
   const [newPaperAbstract, setNewPaperAbstract] = useState('');
   const [uploadedFile, setUploadedFile] = useState(null);
   const [isSubmittedSuccess, setIsSubmittedSuccess] = useState(false);
 
+<<<<<<< HEAD
   const { user, profile } = useAuth();
   const [papers, setPapers] = useState([]);
   const [sheet, setSheet] = useState(null);
@@ -164,6 +180,72 @@ export default function MySubmissions() {
     channel.subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [loadPapers, user]);
+=======
+  // Initial Papers Data
+  const initialPapers = [
+    {
+      id: 'CSPRMS-2026-001',
+      title: 'Design and Acceptability of a Smart Footwear Insole System with Piezoelectric Harvesting',
+      authors: ['Kristel Soriano', 'Juan Santos'],
+      tags: ['Computer Engineering', 'Smart Systems'],
+      submittedDate: 'Oct 15, 2026',
+      status: 'Approved',
+      reviewProgress: 2,
+      totalReviews: 3,
+      iconType: 'cpu',
+      borderClass: 'border-l-emerald-500',
+      badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      reviews: [
+        { reviewer: 'Reviewer 1', status: 'Approved', rating: '5/5', comments: 'Excellent hardware methodology and empirical data.', accepted: true },
+        { reviewer: 'Reviewer 2', status: 'Approved', rating: '4.5/5', comments: 'Strong execution. Minor formatting requested.', accepted: true },
+        { reviewer: 'Reviewer 3', status: 'Pending', rating: '—', comments: 'Awaiting final score input.', accepted: true }
+      ],
+      abstract: 'This paper presents a smart footwear insole system engineered to harvest kinetic energy via piezoelectric elements. Test results indicate a 14% power conversion improvement suitable for micro-sensor networks.'
+    },
+    {
+      id: 'CSPRMS-2026-002',
+      title: 'Predictive Analytics for Diabetes Risk Assessment Using Machine Learning',
+      authors: ['Kristel Soriano', 'Juan Santos'],
+      tags: ['Computer Engineering', 'Data Science'],
+      submittedDate: 'Oct 20, 2026',
+      status: 'For Review',
+      reviewProgress: 1,
+      totalReviews: 3,
+      iconType: 'activity',
+      borderClass: 'border-l-amber-500',
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+      reviews: [
+        { reviewer: 'Reviewer 1', status: 'Approved', rating: '4/5', comments: 'Well-structured dataset preprocessing.', accepted: true },
+        { reviewer: 'Reviewer 2', status: 'Under Review', rating: '—', comments: 'Currently evaluating algorithm cross-validation.', accepted: false },
+        { reviewer: 'Reviewer 3', status: 'Assigned', rating: '—', comments: 'Review invitation accepted.', accepted: false }
+      ],
+      abstract: 'A comparative study of gradient boosting classifiers and deep neural networks in early detection of type-2 diabetes using demographic and biometric feature sets.'
+    },
+    {
+      id: 'CSPRMS-2026-003',
+      title: 'AI-Powered Conference Management System with Automated Review Workflow',
+      authors: ['Kristel Soriano', 'Juan Santos'],
+      tags: ['Information Technology', 'Software Engineering'],
+      submittedDate: 'Oct 22, 2026',
+      status: 'Resubmission',
+      reviewProgress: 0,
+      totalReviews: 3,
+      iconType: 'code',
+      borderClass: 'border-l-[#456882]',
+      badgeClass: 'bg-[#456882]/15 text-[#1B3C53] border-[#456882]/30',
+      feedbackTimestamp: 'Nov 11, 2026 - 14:30',
+      resubmissionDeadline: 'Nov 25, 2026 - 23:59',
+      reviews: [
+        { reviewer: 'Reviewer 1', status: 'Revision Requested', rating: '3/5', comments: 'Please clarify system architecture diagram and database indexing strategy.', accepted: false },
+        { reviewer: 'Reviewer 2', status: 'Revision Requested', rating: '3.5/5', comments: 'Expand literature review on natural language processing routing.', accepted: false },
+        { reviewer: 'Reviewer 3', status: 'Pending', rating: '—', comments: 'Awaiting resubmission upload.', accepted: false }
+      ],
+      abstract: 'An automated web architecture designed for scholarly conference tracking, smart paper-reviewer assignment heuristics, and real-time status telemetry.'
+    }
+  ];
+
+  const [papers, setPapers] = useState(initialPapers);
+>>>>>>> origin/main
 
   // Dynamic Metrics counts
   const metrics = useMemo(() => {
@@ -200,6 +282,7 @@ export default function MySubmissions() {
     ['Approved', 'Resubmission', 'Declined'].includes(paper.status)
   );
 
+<<<<<<< HEAD
   const handleRefresh = async () => {
     setIsRefreshing(true);
     await loadPapers();
@@ -250,12 +333,50 @@ export default function MySubmissions() {
 
     await loadPapers();
     setIsSubmitting(false);
+=======
+  // Refresh Click Handler
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    setTimeout(() => {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setLastUpdated(`Nov 7, 2026 • ${timeStr}`);
+      setIsRefreshing(false);
+    }, 600);
+  };
+
+  // Form Submission Handler
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (!newPaperTitle) return;
+    const newDoc = {
+      id: `CSPRMS-2026-00${papers.length + 1}`,
+      title: newPaperTitle,
+      authors: [leadAuthor || 'Kristel Soriano'],
+      tags: [newPaperCategory || 'Computer Engineering'],
+      submittedDate: 'Nov 7, 2026',
+      status: 'For Review',
+      reviewProgress: 0,
+      totalReviews: 3,
+      iconType: 'code',
+      borderClass: 'border-l-amber-500',
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+      reviews: [
+        { reviewer: 'Reviewer 1', status: 'Assigned', rating: '—', comments: 'Awaiting initial evaluation.', accepted: false },
+        { reviewer: 'Reviewer 2', status: 'Assigned', rating: '—', comments: 'Awaiting initial evaluation.', accepted: false },
+        { reviewer: 'Reviewer 3', status: 'Assigned', rating: '—', comments: 'Awaiting initial evaluation.', accepted: false }
+      ],
+      abstract: newPaperAbstract || 'No abstract summary provided.'
+    };
+    setPapers([newDoc, ...papers]);
+>>>>>>> origin/main
     setIsSubmittedSuccess(true);
     setTimeout(() => {
       setIsSubmittedSuccess(false);
       setNewPaperTitle('');
       setNewPaperCategory('');
       setLeadAuthor('');
+<<<<<<< HEAD
       setOtherAuthors([]);
       setFileError('');
       setNewPaperAbstract('');
@@ -280,6 +401,12 @@ export default function MySubmissions() {
     }
     setUploadFile(file);
     setUploadedFile(file.name);
+=======
+      setNewPaperAbstract('');
+      setUploadedFile(null);
+      setActiveSubTab('Author Tracking');
+    }, 1500);
+>>>>>>> origin/main
   };
 
   const renderPaperIcon = (type) => {
@@ -383,6 +510,7 @@ export default function MySubmissions() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[#1B3C53]">Research Category / Track *</label>
+<<<<<<< HEAD
                 <SelectField
                   name="paperCategory"
                   value={newPaperCategory}
@@ -390,6 +518,15 @@ export default function MySubmissions() {
                   groups={TRACK_GROUPS}
                   placeholder="Type to search a category (or leave blank to auto-assign)"
                   clearable
+=======
+                <input
+                  type="text"
+                  required
+                  value={newPaperCategory}
+                  onChange={(e) => setNewPaperCategory(e.target.value)}
+                  placeholder="Enter research category or track..."
+                  className="w-full px-4 py-2.5 bg-[#F9F3EF] border border-[#D2C1B6]/40 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#456882] focus:bg-white"
+>>>>>>> origin/main
                 />
               </div>
 
@@ -404,6 +541,7 @@ export default function MySubmissions() {
                   className="w-full px-4 py-2.5 bg-[#F9F3EF] border border-[#D2C1B6]/40 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#456882] focus:bg-white"
                 />
               </div>
+<<<<<<< HEAD
 
               <div className="space-y-1.5 md:col-span-2">
                 <label className="text-xs font-bold text-[#1B3C53]">Other Authors <span className="font-normal text-slate-400">(optional)</span></label>
@@ -436,6 +574,8 @@ export default function MySubmissions() {
                   Add another author
                 </button>
               </div>
+=======
+>>>>>>> origin/main
             </div>
 
             <div className="space-y-1.5">
@@ -451,6 +591,7 @@ export default function MySubmissions() {
             </div>
 
             <div className="space-y-1.5">
+<<<<<<< HEAD
               <label className="text-xs font-bold text-[#1B3C53]">Manuscript File (PDF only) *</label>
               <div
                 onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
@@ -476,6 +617,25 @@ export default function MySubmissions() {
             </div>
 
             {submitError && <p role="alert" className="text-xs font-semibold text-red-600">{submitError}</p>}
+=======
+              <label className="text-xs font-bold text-[#1B3C53]">Manuscript File (PDF or DOCX) *</label>
+              <div className="border-2 border-dashed border-[#D2C1B6] bg-[#F9F3EF]/50 hover:bg-[#F9F3EF] rounded-2xl p-6 text-center cursor-pointer transition-colors">
+                <UploadCloud className="w-8 h-8 text-[#456882] mx-auto mb-2" />
+                <p className="text-xs font-bold text-[#1B3C53]">Drag & drop manuscript file here, or click to browse</p>
+                <p className="text-[11px] text-slate-400 mt-1">Supports PDF, DOCX up to 25MB</p>
+                <input
+                  type="file"
+                  className="hidden"
+                  id="file-upload"
+                  onChange={(e) => setUploadedFile(e.target.files[0]?.name || 'Manuscript_v1.pdf')}
+                />
+                <label htmlFor="file-upload" className="mt-3 inline-block px-4 py-1.5 bg-[#456882] text-white text-xs font-semibold rounded-lg cursor-pointer">
+                  {uploadedFile ? uploadedFile : 'Select File'}
+                </label>
+              </div>
+            </div>
+
+>>>>>>> origin/main
             <div className="flex justify-end space-x-3 pt-3 border-t border-slate-100">
               <button
                 type="button"
@@ -486,8 +646,12 @@ export default function MySubmissions() {
               </button>
               <button
                 type="submit"
+<<<<<<< HEAD
                 disabled={isSubmitting}
                 className="disabled:opacity-60 px-6 py-2.5 text-xs font-bold text-white bg-[#1B3C53] hover:bg-[#456882] rounded-xl flex items-center space-x-2 transition-colors shadow-sm"
+=======
+                className="px-6 py-2.5 text-xs font-bold text-white bg-[#1B3C53] hover:bg-[#456882] rounded-xl flex items-center space-x-2 transition-colors shadow-sm"
+>>>>>>> origin/main
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Submit Paper</span>
@@ -728,6 +892,7 @@ export default function MySubmissions() {
                       </div>
                     </div>
 
+<<<<<<< HEAD
                     <div className="flex w-full sm:w-auto items-center gap-2">
                       <button
                         type="button"
@@ -747,6 +912,15 @@ export default function MySubmissions() {
                         <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
+=======
+                    <button
+                      onClick={() => setSelectedPaper(paper)}
+                      className="w-full sm:w-auto px-4 py-2 border-2 border-[#456882] text-[#456882] hover:bg-[#456882] hover:text-white text-xs font-bold rounded-xl transition-all duration-200 flex items-center justify-center space-x-1 shadow-sm"
+                    >
+                      <span>View Details</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+>>>>>>> origin/main
                   </div>
                 </div>
               ))
@@ -892,6 +1066,7 @@ export default function MySubmissions() {
       )}
 
       {/* PAPER DETAIL MODAL */}
+<<<<<<< HEAD
       {paperToDelete && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
@@ -926,6 +1101,8 @@ export default function MySubmissions() {
         </div>
       )}
 
+=======
+>>>>>>> origin/main
       {selectedPaper && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[#D2C1B6] shadow-2xl flex flex-col">
@@ -976,7 +1153,11 @@ export default function MySubmissions() {
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-black">
+<<<<<<< HEAD
                     Peer Review Reports ({selectedPaper.reviewProgress})
+=======
+                    Peer Review Reports ({selectedPaper.reviewProgress}/3)
+>>>>>>> origin/main
                   </h4>
                   <span className="text-xs font-semibold text-[#456882]">Detailed Telemetry</span>
                 </div>
@@ -988,7 +1169,11 @@ export default function MySubmissions() {
                         <span className="font-semibold text-black">{rev.reviewer}</span>
                         <div className="flex items-center space-x-2">
                           {/* Rating: lalabas lang kapag HINDI "For Review" */}
+<<<<<<< HEAD
                           {rev.rating && (
+=======
+                          {selectedPaper.status !== 'For Review' && rev.rating && (
+>>>>>>> origin/main
                             <span className="text-slate-400">Rating: <strong className="text-slate-700">{rev.rating}</strong></span>
                           )}
                           <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#456882]/10 text-[#456882]">
@@ -998,16 +1183,23 @@ export default function MySubmissions() {
                       </div>
                       
                       {/* Comments/Feedback: lalabas lang kapag HINDI "For Review" */}
+<<<<<<< HEAD
                       {rev.comments && (
                         <p className="line-clamp-3 whitespace-pre-wrap text-xs text-slate-600 italic">"{rev.comments}"</p>
                       )}
                       <button type="button" onClick={() => setSheet(rev.sheet)} className="text-[11px] font-bold text-[#456882] hover:underline">
                         View review sheet (PDF)
                       </button>
+=======
+                      {selectedPaper.status !== 'For Review' && rev.comments && (
+                        <p className="text-xs text-slate-600 italic">"{rev.comments}"</p>
+                      )}
+>>>>>>> origin/main
                     </div>
                   ))}
                 </div>
               </div>
+<<<<<<< HEAD
 
               <PaperManage
                 key={selectedPaper.dbId}
@@ -1016,6 +1208,8 @@ export default function MySubmissions() {
                 onChanged={async () => { await loadPapers(); setSelectedPaper(null); }}
                 onDeleted={async () => { setSelectedPaper(null); await loadPapers(); }}
               />
+=======
+>>>>>>> origin/main
             </div>
 
             {/* Modal Footer with View Notice Button */}
@@ -1038,10 +1232,13 @@ export default function MySubmissions() {
         </div>
       )}
 
+<<<<<<< HEAD
       {sheet && selectedPaper && (
         <ReviewSheetModal review={sheet} trackingNumber={selectedPaper.id} title={selectedPaper.title} onClose={() => setSheet(null)} />
       )}
 
+=======
+>>>>>>> origin/main
       {/* PDF / NOTICE PREVIEWER MODAL */}
       {showNoticeViewer && selectedPaper && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
