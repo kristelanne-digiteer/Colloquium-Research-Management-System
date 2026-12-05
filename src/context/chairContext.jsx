@@ -13,6 +13,11 @@ const DEFAULT_SIGNATORIES = [
   { id: 'default-1', full_name: 'Dr. Maria Santos', position: 'Editor-in-Chief', signature_url: null, is_active: true },
 ];
 
+const LOCAL_LETTERS_KEY = 'colloquium-chair-letters';
+const readLocalLetters = () => {
+  try { return JSON.parse(localStorage.getItem(LOCAL_LETTERS_KEY) || '[]'); } catch { return []; }
+};
+
 const formatDate = () =>
   new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -20,7 +25,21 @@ export function ChairProvider({ children }) {
   const { profile, user } = useAuth();
   const [submissions, setSubmissions] = useState([]);
   const [reviewers, setReviewers] = useState([]);
-  const [letters, setLetters] = useState([]);
+  const [dbLetters, setDbLetters] = useState([]); // sent letters archived in public.letters
+  // Drafts (and a fallback copy of sent letters) are kept here and in localStorage, so a reload
+  // of the data never wipes them and they still show when the letters table can't be read.
+  const [localLetters, setLocalLetters] = useState(readLocalLetters);
+  const saveLocal = (next) => {
+    try { localStorage.setItem(LOCAL_LETTERS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    setLocalLetters(next);
+  };
+  const letters = useMemo(() => {
+    const archived = new Set(dbLetters.map((l) => l.trackingId));
+    return [
+      ...dbLetters,
+      ...localLetters.filter((l) => l.status !== 'Sent' || !archived.has(l.trackingId)),
+    ];
+  }, [dbLetters, localLetters]);
   const [signatories, setSignatories] = useState(DEFAULT_SIGNATORIES);
   const [loading, setLoading] = useState(isBackendConfigured);
   const [loadError, setLoadError] = useState('');
@@ -126,7 +145,8 @@ export function ChairProvider({ children }) {
 
     setSubmissions(subs);
     setReviewers(roster);
-    setLetters(
+    if (letRes.error) console.warn('[Colloquium] Could not load letters:', letRes.error.message);
+    setDbLetters(
       (letRes.data ?? []).map((l) => ({
         id: l.reference_code,
         type: String(l.letter_type).replace(/_/g, ' '),
@@ -262,8 +282,8 @@ export function ChairProvider({ children }) {
 
   // Delete a letter: drafts live only in this session, sent ones are rows in public.letters.
   const deleteLetter = async (letter) => {
-    if (String(letter.id).startsWith('DRAFT-')) {
-      setLetters((prev) => prev.filter((l) => l.id !== letter.id));
+    if (String(letter.id).startsWith('LOCAL-')) {
+      saveLocal(localLetters.filter((l) => l.id !== letter.id));
       return;
     }
     const { error } = await supabase.from('letters').delete().eq('reference_code', letter.id);
@@ -347,12 +367,12 @@ export function ChairProvider({ children }) {
 
   // Drafts only (sent letters come back from public.letters through load()).
   const logLetter = ({ paperId, label, status, recipientEmail }) => {
-    if (status === 'Sent') return load();
     const paper = submissions.find((p) => p.id === paperId);
-    setLetters((prev) => [
-      ...prev,
-      { id: `DRAFT-${prev.length + 1}`, type: label, trackingId: paperId, author: paper?.author ?? '', date: formatDate(), status, recipientEmail },
+    saveLocal([
+      ...localLetters,
+      { id: `LOCAL-${Date.now()}`, type: label, trackingId: paperId, author: paper?.author ?? '', date: formatDate(), status, recipientEmail },
     ]);
+    if (status === 'Sent') return load();
   };
 
   const value = useMemo(

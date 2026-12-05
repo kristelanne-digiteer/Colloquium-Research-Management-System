@@ -6,6 +6,7 @@ import PaperManage from '../../components/common/paperManage';
 import SelectField from '../../components/common/selectField';
 import { TRACK_GROUPS } from '../../lib/options';
 import ReviewSheetModal from '../../components/common/reviewSheetModal';
+import { validateManuscript } from '../../lib/pdfCheck';
 import {
   FileText,
   Search,
@@ -27,7 +28,8 @@ import {
   AlertCircle,
   Eye,
   GraduationCap,
-  Trash2
+  Trash2,
+  Plus
 } from 'lucide-react';
 
 export default function MySubmissions() {
@@ -50,6 +52,10 @@ export default function MySubmissions() {
   const [newPaperTitle, setNewPaperTitle] = useState('');
   const [newPaperCategory, setNewPaperCategory] = useState('');
   const [leadAuthor, setLeadAuthor] = useState('');
+  const [otherAuthors, setOtherAuthors] = useState([]); // co-authors besides the lead author
+  const [fileError, setFileError] = useState('');
+  const [isCheckingFile, setIsCheckingFile] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [newPaperAbstract, setNewPaperAbstract] = useState('');
   const [uploadedFile, setUploadedFile] = useState(null);
   const [isSubmittedSuccess, setIsSubmittedSuccess] = useState(false);
@@ -203,6 +209,7 @@ export default function MySubmissions() {
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!newPaperTitle || !user) return;
+    if (isCheckingFile) return setSubmitError('Please wait, the file is still being checked.');
     setSubmitError('');
     setIsSubmitting(true);
 
@@ -211,7 +218,10 @@ export default function MySubmissions() {
       author_id: user.id,
       title: newPaperTitle.trim(),
       abstract: newPaperAbstract.trim() || 'No abstract summary provided.',
-      co_authors: leadAuthor.trim() ? [{ name: leadAuthor.trim(), role: 'lead' }] : [],
+      co_authors: [
+        ...(leadAuthor.trim() ? [{ name: leadAuthor.trim(), role: 'lead' }] : []),
+        ...otherAuthors.map((n) => n.trim()).filter(Boolean).map((name) => ({ name, role: 'co' })),
+      ],
     };
     if (newPaperCategory) {
       row.track_sector = newPaperCategory;
@@ -246,11 +256,30 @@ export default function MySubmissions() {
       setNewPaperTitle('');
       setNewPaperCategory('');
       setLeadAuthor('');
+      setOtherAuthors([]);
+      setFileError('');
       setNewPaperAbstract('');
       setUploadedFile(null);
       setUploadFile(null);
       setActiveSubTab('Author Tracking');
     }, 1200);
+  };
+
+  // PDF only: checks the name/type, the real file signature and that the PDF has text (not just a photo).
+  const handleManuscriptFile = async (file) => {
+    setFileError('');
+    if (!file) return;
+    setIsCheckingFile(true);
+    const problem = await validateManuscript(file);
+    setIsCheckingFile(false);
+    if (problem) {
+      setUploadFile(null);
+      setUploadedFile(null);
+      setFileError(problem);
+      return;
+    }
+    setUploadFile(file);
+    setUploadedFile(file.name);
   };
 
   const renderPaperIcon = (type) => {
@@ -375,6 +404,38 @@ export default function MySubmissions() {
                   className="w-full px-4 py-2.5 bg-[#F9F3EF] border border-[#D2C1B6]/40 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#456882] focus:bg-white"
                 />
               </div>
+
+              <div className="space-y-1.5 md:col-span-2">
+                <label className="text-xs font-bold text-[#1B3C53]">Other Authors <span className="font-normal text-slate-400">(optional)</span></label>
+                {otherAuthors.map((name, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setOtherAuthors((prev) => prev.map((n, j) => (j === i ? e.target.value : n)))}
+                      placeholder={`Enter author ${i + 2} name...`}
+                      aria-label={`Author ${i + 2} name`}
+                      className="w-full px-4 py-2.5 bg-[#F9F3EF] border border-[#D2C1B6]/40 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#456882] focus:bg-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setOtherAuthors((prev) => prev.filter((_, j) => j !== i))}
+                      aria-label={`Remove author ${i + 2}`}
+                      className="p-2.5 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setOtherAuthors((prev) => [...prev, ''])}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#456882] border border-[#456882]/40 hover:bg-[#456882] hover:text-white rounded-lg transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add another author
+                </button>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -390,20 +451,27 @@ export default function MySubmissions() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[#1B3C53]">Manuscript File (PDF or DOCX) *</label>
-              <div className="border-2 border-dashed border-[#D2C1B6] bg-[#F9F3EF]/50 hover:bg-[#F9F3EF] rounded-2xl p-6 text-center cursor-pointer transition-colors">
+              <label className="text-xs font-bold text-[#1B3C53]">Manuscript File (PDF only) *</label>
+              <div
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(e) => { e.preventDefault(); setIsDragging(false); handleManuscriptFile(e.dataTransfer.files?.[0]); }}
+                className={`border-2 border-dashed border-[#D2C1B6] rounded-2xl p-6 text-center transition-colors ${isDragging ? 'bg-[#F9F3EF]' : 'bg-[#F9F3EF]/50 hover:bg-[#F9F3EF]'}`}
+              >
                 <UploadCloud className="w-8 h-8 text-[#456882] mx-auto mb-2" />
-                <p className="text-xs font-bold text-[#1B3C53]">Drag & drop manuscript file here, or click to browse</p>
-                <p className="text-[11px] text-slate-400 mt-1">Supports PDF, DOCX up to 25MB</p>
+                <p className="text-xs font-bold text-[#1B3C53]">Drag & drop your PDF here, or click to browse</p>
+                <p className="text-[11px] text-slate-400 mt-1">PDF only (text-based, no photos or scanned images) up to 25MB</p>
                 <input
                   type="file"
+                  accept="application/pdf,.pdf"
                   className="hidden"
                   id="file-upload"
-                  onChange={(e) => { setUploadFile(e.target.files[0] || null); setUploadedFile(e.target.files[0]?.name || null); }}
+                  onChange={(e) => { handleManuscriptFile(e.target.files[0]); e.target.value = ''; }}
                 />
                 <label htmlFor="file-upload" className="mt-3 inline-block px-4 py-1.5 bg-[#456882] text-white text-xs font-semibold rounded-lg cursor-pointer">
-                  {uploadedFile ? uploadedFile : 'Select File'}
+                  {isCheckingFile ? 'Checking file...' : uploadedFile ? uploadedFile : 'Select File'}
                 </label>
+                {fileError && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{fileError}</p>}
               </div>
             </div>
 

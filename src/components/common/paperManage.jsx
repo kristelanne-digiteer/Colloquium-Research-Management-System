@@ -3,8 +3,8 @@ import { Pencil, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import ManuscriptViewer from './manuscriptViewer';
 import { MANUSCRIPT_BUCKET, folderOf } from '../../lib/db';
+import { validateManuscript } from '../../lib/pdfCheck';
 
-const MAX = 25 * 1024 * 1024;
 const box = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#456882]/40';
 
 // Author tools for one paper: edit details, replace / delete the file, delete the submission.
@@ -55,7 +55,8 @@ export default function PaperManage({ paper, authorId, onChanged, onDeleted }) {
   const replaceFile = (file) =>
     run(async () => {
       if (!file) return null;
-      if (file.size > MAX) return 'The file is over 25 MB.';
+      const problem = await validateManuscript(file); // PDF only, real PDF, has text
+      if (problem) return problem;
       const clearErr = await clearFolder(); // override: the old file is removed first
       if (clearErr) return clearErr;
       const { error } = await supabase.storage.from(MANUSCRIPT_BUCKET).upload(`${folder}/${Date.now()}-${file.name}`, file);
@@ -118,7 +119,7 @@ export default function PaperManage({ paper, authorId, onChanged, onDeleted }) {
               <Trash2 className="h-3.5 w-3.5" /> Delete file
             </button>
           </div>
-          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={(e) => { replaceFile(e.target.files?.[0]); e.target.value = ''; }} />
+          <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => { replaceFile(e.target.files?.[0]); e.target.value = ''; }} />
         </div>
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <ManuscriptViewer authorId={authorId} submissionId={paper.dbId} height="40vh" refreshKey={fileKey} />
