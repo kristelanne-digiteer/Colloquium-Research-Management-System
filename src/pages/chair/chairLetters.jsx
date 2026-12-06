@@ -3,6 +3,7 @@ import { Eye, Plus, Search, Trash2, X } from 'lucide-react';
 import { useChair } from '../../context/chairContext';
 import ChairButton from '../../components/chair/chairButton';
 import LetterEditor from '../../components/chair/letterEditor';
+import ReviewSheetModal from '../../components/common/reviewSheetModal';
 import { LETTER_TEMPLATES } from '../../data/letterTemplates';
 
 const statusStyle = {
@@ -15,6 +16,7 @@ export default function ChairLetters() {
   const [open, setOpen] = useState(null); // { paperId, template }
   const [newPaper, setNewPaper] = useState('');
   const [newTemplate, setNewTemplate] = useState('ACCEPTED');
+  const [sheet, setSheet] = useState(null); // a reviewer's feedback letter, read-only
   const paper = open && submissions.find((s) => s.id === open.paperId);
 
   // Searchable paper picker. The letters table below only shows the picked paper's letters.
@@ -115,12 +117,14 @@ export default function ChairLetters() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex justify-end gap-2">
-                    <ChairButton size="sm" variant="secondary" icon={Eye} onClick={() => setOpen({ paperId: l.trackingId, template: LETTER_TEMPLATES[l.template] ? l.template : templateFor(l.type), saved: l })}>
+                    <ChairButton size="sm" variant="secondary" icon={Eye} onClick={() => (l.isReview ? setSheet(l) : setOpen({ paperId: l.trackingId, template: LETTER_TEMPLATES[l.template] ? l.template : templateFor(l.type), saved: l }))}>
                       Open
                     </ChairButton>
-                    <ChairButton size="sm" variant="secondary" icon={Trash2} onClick={() => window.confirm(`Delete letter record ${l.id}?`) && deleteLetter(l)}>
-                      Delete
-                    </ChairButton>
+                    {!l.isReview && (
+                      <ChairButton size="sm" variant="secondary" icon={Trash2} onClick={() => window.confirm(`Delete letter record ${l.id}?`) && deleteLetter(l)}>
+                        Delete
+                      </ChairButton>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -129,6 +133,7 @@ export default function ChairLetters() {
         </table>
       </div>
 
+      {sheet && <ReviewSheetModal review={sheet.review} trackingNumber={sheet.paper.id} title={sheet.paper.title} onClose={() => setSheet(null)} />}
       {paper && <LetterEditor key={paper.id + open.template + (open.saved?.id ?? '')} paper={paper} initialTemplate={open.template} saved={open.saved} onClose={() => setOpen(null)} />}
     </div>
   );

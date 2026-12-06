@@ -39,11 +39,27 @@ export function ChairProvider({ children }) {
   };
   const letters = useMemo(() => {
     const archived = new Set(dbLetters.map((l) => l.trackingId));
+    // Every reviewer's feedback / revision letter, from public.reviews (all rounds).
+    const reviewLetters = submissions.flatMap((p) =>
+      (p.allReviews ?? []).map((r) => ({
+        id: `REV-${String(r.id).slice(0, 8).toUpperCase()}`,
+        type: `Reviewer feedback: ${r.reviewerName}${p.reviewRound > 1 ? ` (round ${r.round})` : ''}`,
+        trackingId: p.id,
+        author: p.author,
+        date: fmtDate(r.createdAt),
+        sortAt: r.createdAt,
+        status: 'Sent',
+        isReview: true,
+        review: r,
+        paper: p,
+      }))
+    );
     return [
       ...dbLetters,
+      ...reviewLetters,
       ...localLetters.filter((l) => l.status !== 'Sent' || l.unarchived || !archived.has(l.trackingId)),
     ];
-  }, [dbLetters, localLetters]);
+  }, [dbLetters, localLetters, submissions]);
   const [signatories, setSignatories] = useState(DEFAULT_SIGNATORIES);
   const [loading, setLoading] = useState(isBackendConfigured);
   const [loadError, setLoadError] = useState('');
@@ -89,6 +105,19 @@ export function ChairProvider({ children }) {
       (tracksOf[t.user_id] ||= []).push(t.track_code);
     });
 
+    const mapRev = (r) => ({
+      id: r.id,
+      reviewerId: r.reviewer_id,
+      reviewerName: nameOf[r.reviewer_id] || 'Unnamed reviewer',
+      decision: r.decision,
+      rating: r.rating,
+      comments: r.comments_summary,
+      letter: r.feedback_letter?.letter ?? null,
+      signatories: r.feedback_letter?.signatories ?? null,
+      createdAt: r.created_at,
+      round: r.review_round,
+    });
+
     const subs = (subsRes.data ?? []).map((s) => {
       const asg = assignments.filter((a) => a.submission_id === s.id);
       const revs = reviews.filter((r) => r.submission_id === s.id && r.review_round === s.review_round);
@@ -117,17 +146,8 @@ export function ChairProvider({ children }) {
           status: a.assignment_status,
           dueDate: fmtDate(a.due_date),
         })),
-        reviews: revs.map((r) => ({
-          id: r.id,
-          reviewerId: r.reviewer_id,
-          reviewerName: nameOf[r.reviewer_id] || 'Unnamed reviewer',
-          decision: r.decision,
-          rating: r.rating,
-          comments: r.comments_summary,
-          letter: r.feedback_letter?.letter ?? null,
-          signatories: r.feedback_letter?.signatories ?? null,
-          createdAt: r.created_at,
-        })),
+        reviews: revs.map(mapRev),
+        allReviews: reviews.filter((r) => r.submission_id === s.id).map(mapRev),
       };
     });
     const trackingById = Object.fromEntries(subs.map((s) => [s.dbId, s]));
