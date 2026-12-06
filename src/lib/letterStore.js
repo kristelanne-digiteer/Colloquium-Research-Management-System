@@ -86,7 +86,8 @@ export async function sendLetterToAuthor({ letter, signatories, recipientEmail, 
       signatory_name: signatories[0]?.full_name ?? null,
       signatory_position: signatories[0]?.position ?? null,
     });
-    if (letterError) return { ok: true, warning: `Sent, but not archived in letters: ${letterError.message}` };
+    if (letterError) return { ok: true, archived: false, warning: `Sent, but NOT saved to the letters table: ${letterError.message}` };
+    return { ok: true, archived: true };
   }
-  return { ok: true };
+  return { ok: true, archived: false };
 }

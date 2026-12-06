@@ -115,7 +115,7 @@ export default function ChairLetters() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex justify-end gap-2">
-                    <ChairButton size="sm" variant="secondary" icon={Eye} onClick={() => setOpen({ paperId: l.trackingId, template: templateFor(l.type) })}>
+                    <ChairButton size="sm" variant="secondary" icon={Eye} onClick={() => setOpen({ paperId: l.trackingId, template: LETTER_TEMPLATES[l.template] ? l.template : templateFor(l.type), saved: l })}>
                       Open
                     </ChairButton>
                     <ChairButton size="sm" variant="secondary" icon={Trash2} onClick={() => window.confirm(`Delete letter record ${l.id}?`) && deleteLetter(l)}>
@@ -129,7 +129,7 @@ export default function ChairLetters() {
         </table>
       </div>
 
-      {paper && <LetterEditor key={paper.id + open.template} paper={paper} initialTemplate={open.template} onClose={() => setOpen(null)} />}
+      {paper && <LetterEditor key={paper.id + open.template + (open.saved?.id ?? '')} paper={paper} initialTemplate={open.template} saved={open.saved} onClose={() => setOpen(null)} />}
     </div>
   );
 }

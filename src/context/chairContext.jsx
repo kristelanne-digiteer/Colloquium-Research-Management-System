@@ -18,6 +18,10 @@ const readLocalLetters = () => {
   try { return JSON.parse(localStorage.getItem(LOCAL_LETTERS_KEY) || '[]'); } catch { return []; }
 };
 
+const parseLetter = (content) => {
+  try { return typeof content === 'string' ? JSON.parse(content) : content ?? null; } catch { return null; }
+};
+
 const formatDate = () =>
   new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -37,7 +41,7 @@ export function ChairProvider({ children }) {
     const archived = new Set(dbLetters.map((l) => l.trackingId));
     return [
       ...dbLetters,
-      ...localLetters.filter((l) => l.status !== 'Sent' || !archived.has(l.trackingId)),
+      ...localLetters.filter((l) => l.status !== 'Sent' || l.unarchived || !archived.has(l.trackingId)),
     ];
   }, [dbLetters, localLetters]);
   const [signatories, setSignatories] = useState(DEFAULT_SIGNATORIES);
@@ -65,7 +69,7 @@ export function ChairProvider({ children }) {
       supabase.from('reviews').select('*'),
       supabase.from('profiles').select('id, full_name, work_field, roles'),
       supabase.from('reviewer_tracks').select('user_id, track_code'),
-      supabase.from('letters').select('id, reference_code, letter_type, generated_at, submission_id').order('generated_at'),
+      supabase.from('letters').select('id, reference_code, letter_type, template_used, content, signatories_data, generated_at, submission_id').order('generated_at'),
       supabase.from('letter_signatories').select('*').eq('is_active', true).order('created_at'),
     ]);
 
@@ -154,6 +158,9 @@ export function ChairProvider({ children }) {
         author: trackingById[l.submission_id]?.author ?? '',
         date: fmtDate(l.generated_at),
         status: 'Sent',
+        template: l.template_used || l.letter_type,
+        letter: parseLetter(l.content),
+        signatories: l.signatories_data ?? [],
       }))
     );
     if (!sigRes.error && sigRes.data?.length) setSignatories(sigRes.data);
@@ -286,8 +293,9 @@ export function ChairProvider({ children }) {
       saveLocal(localLetters.filter((l) => l.id !== letter.id));
       return;
     }
-    const { error } = await supabase.from('letters').delete().eq('reference_code', letter.id);
+    const { data, error } = await supabase.from('letters').delete().eq('reference_code', letter.id).select('id');
     if (error) return notify(`Could not delete the letter record: ${error.message}`);
+    if (!data?.length) return notify('Nothing was deleted. The database blocked it (check the RLS policy on public.letters).');
     notify('Letter record deleted.');
     await load();
   };
@@ -365,13 +373,18 @@ export function ChairProvider({ children }) {
     return saved;
   };
 
-  // Drafts only (sent letters come back from public.letters through load()).
-  const logLetter = ({ paperId, label, status, recipientEmail }) => {
+  // Drafts (and sent letters whose archive in public.letters failed) are kept with their full content,
+  // so reopening them restores exactly what was written. Saving a draft again updates it, not duplicates it.
+  const logLetter = ({ paperId, label, status, recipientEmail, template, letter, signatories, draftId, archived }) => {
     const paper = submissions.find((p) => p.id === paperId);
-    saveLocal([
-      ...localLetters,
-      { id: `LOCAL-${Date.now()}`, type: label, trackingId: paperId, author: paper?.author ?? '', date: formatDate(), status, recipientEmail },
-    ]);
+    const id = draftId || `LOCAL-${Date.now()}`;
+    const rest = localLetters.filter(
+      (l) => l.id !== id && !(status === 'Sent' && l.status === 'Draft' && l.trackingId === paperId && l.template === template)
+    );
+    // A sent letter that reached public.letters needs no local copy.
+    const record = { id, type: label, template, trackingId: paperId, author: paper?.author ?? '', date: formatDate(), status, recipientEmail, letter, signatories };
+    if (status === 'Sent' && archived) saveLocal(rest);
+    else saveLocal([...rest, { ...record, unarchived: status === 'Sent' }]);
     if (status === 'Sent') return load();
   };
 

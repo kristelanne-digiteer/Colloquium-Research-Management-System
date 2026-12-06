@@ -21,7 +21,7 @@ const plusDays = (n) => longDate(new Date(Date.now() + n * 86400000));
 // Letter editor: pick a template, edit any text on the sheet, choose / edit signatories,
 // draw or upload a signature, then print or send it to the author's Notifications + email.
 // Render with key={paper.id} so its state resets per paper.
-export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', onClose }) {
+export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', saved = null, onClose }) {
   const { signatories: roster, saveSignatory, logLetter, notify } = useChair();
   const { user } = useAuth();
 
@@ -30,10 +30,10 @@ export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', onCl
     [paper]
   );
 
-  const [letter, setLetter] = useState(() => buildLetter(initialTemplate, vars));
-  const [email, setEmail] = useState(paper.authorEmail || '');
+  const [letter, setLetter] = useState(() => saved?.letter ?? buildLetter(initialTemplate, vars));
+  const [email, setEmail] = useState(saved?.recipientEmail || paper.authorEmail || '');
   // Signatories on THIS letter (copies; picking from the roster or editing here never alters other letters).
-  const [chosen, setChosen] = useState(() => roster.slice(0, 1).map((s) => ({ ...s })));
+  const [chosen, setChosen] = useState(() => (saved?.signatories?.length ? saved.signatories : roster.slice(0, 1)).map((s) => ({ ...s })));
   useEffect(() => {
     if (!isBackendConfigured || !paper.authorId || email) return;
     supabase.rpc('admin_get_email', { p_user: paper.authorId }).then(({ data }) => data && setEmail(data));
@@ -68,8 +68,11 @@ export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', onCl
 
   const saveDraft = async () => {
     setBusy(true);
-    await rememberSignatories();
-    logLetter({ paperId: paper.id, label: `${LETTER_TEMPLATES[letter.template].label} Letter (draft)`, status: 'Draft', recipientEmail: email });
+    const sigs = await rememberSignatories();
+    logLetter({
+      paperId: paper.id, label: `${LETTER_TEMPLATES[letter.template].label} Letter (draft)`, status: 'Draft', recipientEmail: email,
+      template: letter.template, letter, signatories: sigs, draftId: saved?.status === 'Draft' ? saved.id : undefined,
+    });
     notify('Draft saved to the letters ledger.');
     setBusy(false);
     onClose();
@@ -84,7 +87,11 @@ export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', onCl
     const res = await sendLetterToAuthor({ letter, signatories: sigs, recipientEmail: email, paper, senderId: user?.id });
     setBusy(false);
     if (!res.ok) return setError(`Could not send: ${res.error}`);
-    logLetter({ paperId: paper.id, label: `${LETTER_TEMPLATES[letter.template].label} Letter`, status: 'Sent', recipientEmail: email });
+    logLetter({
+      paperId: paper.id, label: `${LETTER_TEMPLATES[letter.template].label} Letter`, status: 'Sent', recipientEmail: email,
+      template: letter.template, letter, signatories: sigs, archived: res.archived,
+    });
+    if (res.warning) window.alert(res.warning);
     notify(res.warning ? `Letter sent. ${res.warning}` : `Letter sent to ${email}.`);
     onClose();
   };
