@@ -1,10 +1,24 @@
-import { Download } from 'lucide-react';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Download, Trash2 } from 'lucide-react';
 import { useChair } from '../../context/chairContext';
 import ChairButton from '../../components/chair/chairButton';
 import { downloadCsv } from '../../lib/exportCsv';
 
 export default function ChairReports() {
-  const { submissions, reviewers, notify } = useChair();
+  const { submissions, reviewers, notify, deleteAllSubmissions } = useChair();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const CONFIRM_WORD = 'DELETE ALL';
+  const closeConfirm = () => { if (!busy) { setConfirmOpen(false); setTyped(''); } };
+  const runClear = async () => {
+    setBusy(true);
+    await deleteAllSubmissions();
+    setBusy(false);
+    setConfirmOpen(false);
+    setTyped('');
+  };
 
   const stats = [
     { label: 'Total Submissions', value: submissions.length, note: 'All submitted papers', color: '' },
@@ -100,6 +114,46 @@ export default function ChairReports() {
           ))}
         </div>
       </div>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-6 dark:border-red-900/50 dark:bg-red-950/30">
+        <div>
+          <h3 className="font-bold text-red-700 dark:text-red-400">Clear all data</h3>
+          <p className="mt-1 text-sm text-red-700/80 dark:text-red-300/80">
+            Permanently deletes all {submissions.length} submission(s) with their reviews, assignments, uploaded files and letter drafts. Download the CSV report first if you need a copy.
+          </p>
+        </div>
+        <ChairButton variant="secondary" icon={Trash2} disabled={!submissions.length} onClick={() => setConfirmOpen(true)} className="!border-red-500 !text-red-600 hover:!bg-red-100">
+          Clear all
+        </ChairButton>
+      </div>
+
+      {confirmOpen && createPortal(
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-secondary-900">
+            <h3 className="text-lg font-bold text-red-700 dark:text-red-400">Delete everything?</h3>
+            <p className="mt-2 text-sm text-secondary-600 dark:text-secondary-300">
+              This will permanently delete <strong>{submissions.length} submission(s)</strong> and everything attached to them. This cannot be undone.
+            </p>
+            <label htmlFor="clear-confirm" className="mt-4 block text-xs font-semibold text-secondary-500">
+              Type <code className="rounded bg-secondary-100 px-1 dark:bg-secondary-800">{CONFIRM_WORD}</code> to confirm
+            </label>
+            <input
+              id="clear-confirm"
+              autoComplete="off"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-secondary-300 bg-white px-3 py-2 text-sm dark:border-secondary-700 dark:bg-secondary-800"
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <ChairButton variant="secondary" onClick={closeConfirm} disabled={busy}>Cancel</ChairButton>
+              <ChairButton icon={Trash2} onClick={runClear} disabled={busy || typed.trim() !== CONFIRM_WORD} className="!bg-red-600 hover:!bg-red-500">
+                {busy ? 'Deleting...' : 'Delete everything'}
+              </ChairButton>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

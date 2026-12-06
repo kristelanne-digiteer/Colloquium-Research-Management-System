@@ -12,7 +12,7 @@ const statusStyle = {
 };
 
 export default function ChairLetters() {
-  const { letters, submissions, deleteLetter } = useChair();
+  const { letters, submissions, deleteLetter, clearLetters } = useChair();
   const [open, setOpen] = useState(null); // { paperId, template }
   const [newPaper, setNewPaper] = useState('');
   const [newTemplate, setNewTemplate] = useState('ACCEPTED');
@@ -28,6 +28,11 @@ export default function ChairLetters() {
     return submissions.filter((s) => !q || `${s.id} ${s.title}`.toLowerCase().includes(q));
   }, [submissions, query]);
   const shownLetters = newPaper ? letters.filter((l) => l.trackingId === newPaper) : letters;
+  const clearable = shownLetters.filter((l) => !l.isReview);
+  const clearAll = () => {
+    const scope = newPaper ? `for ${newPaper}` : '';
+    if (window.confirm(`Delete ALL ${clearable.length} letter record(s) ${scope}? Drafts and sent letters will be removed. Reviewer feedback letters are not affected. This cannot be undone.`)) clearLetters(clearable);
+  };
   const choose = (id) => { setNewPaper(id); setQuery(''); setListOpen(false); };
 
   const templateFor = (type) =>
@@ -91,7 +96,15 @@ export default function ChairLetters() {
         </ChairButton>
       </div>
 
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-secondary-200 bg-white shadow-card dark:border-secondary-800 dark:bg-secondary-900">
+      {clearable.length > 0 && (
+        <div className="mt-5 flex justify-end">
+          <ChairButton size="sm" variant="secondary" icon={Trash2} onClick={clearAll}>
+            {newPaper ? `Clear all for ${newPaper}` : 'Clear all'} ({clearable.length})
+          </ChairButton>
+        </div>
+      )}
+
+      <div className="mt-3 overflow-x-auto rounded-2xl border border-secondary-200 bg-white shadow-card dark:border-secondary-800 dark:bg-secondary-900">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-secondary-200 text-xs uppercase tracking-wide text-secondary-500 dark:border-secondary-800">
             <tr>

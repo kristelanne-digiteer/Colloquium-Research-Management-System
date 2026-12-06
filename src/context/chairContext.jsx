@@ -307,6 +307,36 @@ export function ChairProvider({ children }) {
     await load();
   };
 
+  // Delete EVERY submission (and, through the database cascade, their reviews / assignments / files),
+  // the files in storage, and the locally kept letter drafts. No per-author notifications are sent.
+  const deleteAllSubmissions = async () => {
+    let removed = 0;
+    let lastError = '';
+    for (const paper of submissions) {
+      const { data, error } = await supabase.from('submissions').delete().eq('id', paper.dbId).select('id');
+      if (error || !data?.length) {
+        lastError = error?.message || 'blocked by the database (run supabase-chair-delete.sql once)';
+        continue;
+      }
+      removed += 1;
+      const folder = folderOf(paper.authorId, paper.dbId);
+      const { data: files } = await supabase.storage.from(MANUSCRIPT_BUCKET).list(folder);
+      const paths = (files ?? []).filter((f) => f.id).map((f) => `${folder}/${f.name}`);
+      if (paths.length) await supabase.storage.from(MANUSCRIPT_BUCKET).remove(paths);
+      const { data: reviewerDirs } = await supabase.storage.from('review-reports').list(paper.dbId);
+      for (const dir of reviewerDirs ?? []) {
+        const { data: rf } = await supabase.storage.from('review-reports').list(`${paper.dbId}/${dir.name}`);
+        const rp = (rf ?? []).filter((f) => f.id).map((f) => `${paper.dbId}/${dir.name}/${f.name}`);
+        if (rp.length) await supabase.storage.from('review-reports').remove(rp);
+      }
+    }
+    saveLocal([]);
+    await load();
+    if (lastError) notify(`Deleted ${removed} of ${submissions.length} submissions. Some failed: ${lastError}`);
+    else notify(`Cleared all data: ${removed} submission${removed === 1 ? '' : 's'} deleted.`);
+    return removed;
+  };
+
   // Delete a letter: drafts live only in this session, sent ones are rows in public.letters.
   const deleteLetter = async (letter) => {
     if (String(letter.id).startsWith('LOCAL-')) {
@@ -318,6 +348,24 @@ export function ChairProvider({ children }) {
     if (!data?.length) return notify('Nothing was deleted. The database blocked it (check the RLS policy on public.letters).');
     notify('Letter record deleted.');
     await load();
+  };
+
+  // Clear many letters at once (drafts + sent records). Reviewer feedback letters are never touched.
+  const clearLetters = async (list) => {
+    const targets = list.filter((l) => !l.isReview);
+    const isLocal = (l) => String(l.id).startsWith('LOCAL-');
+    const localIds = targets.filter(isLocal).map((l) => l.id);
+    const dbCodes = targets.filter((l) => !isLocal(l)).map((l) => l.id);
+    if (localIds.length) saveLocal(localLetters.filter((l) => !localIds.includes(l.id)));
+    if (dbCodes.length) {
+      const { data, error } = await supabase.from('letters').delete().in('reference_code', dbCodes).select('id');
+      if (error) return notify(`Could not clear the letters: ${error.message}`);
+      if ((data?.length ?? 0) < dbCodes.length) notify('Some letters were not deleted. The database blocked it (check the RLS policy on public.letters).');
+      else notify(`Cleared ${targets.length} letter${targets.length === 1 ? '' : 's'}.`);
+      await load();
+      return;
+    }
+    notify(`Cleared ${targets.length} letter${targets.length === 1 ? '' : 's'}.`);
   };
 
   // Open the paper for revision: the author can then replace the file and resubmit (same submission).
@@ -411,7 +459,7 @@ export function ChairProvider({ children }) {
   const value = useMemo(
     () => ({
       submissions, reviewers, letters, signatories, chairName, loading, loadError, userId: user?.id,
-      notify, assignReviewer, requestRevision, unassignReviewer, deleteReview, deleteSubmission, deleteLetter, setReviewerRole, approveSubmission, rejectSubmission, saveSignatory, logLetter, reload: load,
+      notify, assignReviewer, requestRevision, unassignReviewer, deleteReview, deleteSubmission, deleteLetter, clearLetters, deleteAllSubmissions, setReviewerRole, approveSubmission, rejectSubmission, saveSignatory, logLetter, reload: load,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [submissions, reviewers, letters, signatories, chairName, loading, loadError]
