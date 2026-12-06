@@ -11,7 +11,7 @@ const sameSet = (a, b) => a.length === b.length && [...a].sort().join('\u0000') 
 
 // Saved value is a flat list of checked fields ("Computer Engineering", ...).
 // Rows rebuild it by group: Track 1 = a group, then tick the fields under it.
-function rowsFromValue(value) {
+function rowsFromValue(value, defaultGroup = '') {
   const items = [...new Set((value ?? []).map((v) => String(v).trim()).filter(Boolean))];
   const byGroup = new Map();
   items.forEach((item) => {
@@ -19,7 +19,7 @@ function rowsFromValue(value) {
     byGroup.set(g, [...(byGroup.get(g) ?? []), item]);
   });
   const rows = [...byGroup.entries()].map(([group, its]) => ({ group, items: its }));
-  return rows.length ? rows : [{ group: '', items: [] }];
+  return rows.length ? rows : [{ group: defaultGroup, items: [] }];
 }
 
 function TrackRow({ index, row, otherGroups, canRemove, onGroup, onToggle, onSetAll, onRemove }) {
@@ -102,8 +102,10 @@ function TrackRow({ index, row, otherGroups, canRemove, onGroup, onToggle, onSet
   );
 }
 
-export default function ExpertiseTracks({ value, onChange }) {
-  const [rows, setRows] = useState(() => rowsFromValue(value));
+export default function ExpertiseTracks({ value, onChange, fieldOfStudy = '' }) {
+  // Sign up: Track 1 starts on the group of the chosen field of study (e.g. Computer Science -> Computing & Information Technology).
+  const defaultGroup = fieldOfStudy ? groupOfTrack(fieldOfStudy) : '';
+  const [rows, setRows] = useState(() => rowsFromValue(value, defaultGroup));
   const last = useRef(flatten(rows));
 
   // Profile loads after the page opens: rebuild the rows when the saved value changes from outside.
