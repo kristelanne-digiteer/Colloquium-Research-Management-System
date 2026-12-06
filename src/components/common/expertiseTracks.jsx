@@ -67,7 +67,7 @@ export default function ExpertiseTracks({ value, onChange, fieldOfStudy }) {
                   type="text"
                   value={track}
                   onChange={(e) => setTrack(index, e.target.value)}
-                  placeholder="Type your area of expertise"
+                  placeholder="Type your expertise (max 80 characters)"
                   aria-label={`Custom expertise for track ${index + 1}`}
                   maxLength={80}
                   className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
