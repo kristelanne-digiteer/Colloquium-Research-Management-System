@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FileText, ScanSearch, Upload } from 'lucide-react';
+import { ExternalLink, FileText, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 
 export const REPORTS_BUCKET = 'review-reports';
@@ -9,7 +9,9 @@ const KINDS = [
   { key: 'plag', label: 'Plagiarism / Similarity Index Report' },
 ];
 const ACCEPT = '.pdf,.doc,.docx,.png,.jpg,.jpeg';
+const QUILLBOT_URL = 'https://quillbot.com/ai-content-detector';
 const AI_KIND = 'AI_DETECTION';
+const fmt = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 
 // Files live in  review-reports/<submissionId>/<reviewerId>/<kind>__<timestamp>__<original name>
 // One file per kind: uploading again replaces the old one.
@@ -22,42 +24,44 @@ export default function ReviewReports({ submissionId, reviewerId, editable = fal
   const [msg, setMsg] = useState({ type: '', text: '' });
   const folder = `${submissionId}/${reviewerId}`;
 
-  // AI detection runs on the server (GPTZero) and leaves a comment on the paper.
-  const [aiNote, setAiNote] = useState(null); // latest comment text
-  const [running, setRunning] = useState(false);
+  // AI detection note: the reviewer runs QuillBot (free) and records the score here.
+  // It is saved as a comment on the paper so the EC Chair can see a check was run.
+  const [aiNote, setAiNote] = useState(null); // { score, created_at }
+  const [score, setScore] = useState('');
+  const [noteBusy, setNoteBusy] = useState(false);
 
   const loadNote = useCallback(async () => {
     const { data } = await supabase
       .from('manuscript_comments')
-      .select('comment_text, created_at')
+      .select('anchor_data, created_at')
       .eq('submission_id', submissionId)
       .eq('user_id', reviewerId)
       .contains('anchor_data', { kind: AI_KIND })
       .order('created_at', { ascending: false })
       .limit(1);
-    setAiNote(data?.[0]?.comment_text ?? null);
+    const row = data?.[0];
+    setAiNote(row ? { score: row.anchor_data?.score, created_at: row.created_at } : null);
   }, [submissionId, reviewerId]);
 
   useEffect(() => { loadNote(); }, [loadNote]);
 
-  const runDetection = async () => {
+  const saveNote = async () => {
+    const n = Number(score);
+    if (score === '' || Number.isNaN(n) || n < 0 || n > 100) return setMsg({ type: 'error', text: 'Enter the QuillBot AI score as a number from 0 to 100.' });
+    setNoteBusy(true);
     setMsg({ type: '', text: '' });
-    setRunning(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch('/api/auth/ai-detect', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
-        body: JSON.stringify({ submissionId }),
-      });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(out.error || 'AI detection failed.');
-      setAiNote(out.comment_text);
-      setMsg({ type: 'ok', text: 'AI detection finished and a comment was added.' });
-    } catch (e) {
-      setMsg({ type: 'error', text: e.message });
-    }
-    setRunning(false);
+    const comment_text = `AI detection was run using QuillBot: ${n}% AI-generated (${fmt(new Date().toISOString())}). Signal only, not proof of authorship.`;
+    const { error } = await supabase.from('manuscript_comments').insert({
+      submission_id: submissionId,
+      user_id: reviewerId,
+      comment_text,
+      anchor_data: { kind: AI_KIND, tool: 'QuillBot', score: n },
+    });
+    setNoteBusy(false);
+    if (error) return setMsg({ type: 'error', text: `Could not save the AI detection note: ${error.message}` });
+    setScore('');
+    setMsg({ type: 'ok', text: 'AI detection note saved.' });
+    loadNote();
   };
 
   const load = useCallback(async () => {
@@ -119,12 +123,20 @@ export default function ReviewReports({ submissionId, reviewerId, editable = fal
             {key === 'ai' && (
               <div className="w-full space-y-1.5 border-t border-secondary-100 pt-2 dark:border-secondary-800">
                 <p className="text-xs text-secondary-600 dark:text-secondary-300">
-                  {aiNote || (editable ? 'AI detection has not been run yet.' : 'The reviewer has not run AI detection.')}
+                  {aiNote
+                    ? <>AI detection was run using <strong>QuillBot</strong>: <strong>{aiNote.score}%</strong> AI ({fmt(aiNote.created_at)}).</>
+                    : editable ? 'AI detection has not been run yet.' : 'The reviewer has not recorded an AI detection check.'}
                 </p>
                 {editable && (
-                  <button type="button" disabled={running} onClick={runDetection} className="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-60">
-                    <ScanSearch className="h-3.5 w-3.5" /> {running ? 'Scanning the paper... (up to a minute)' : aiNote ? 'Run AI detection again' : 'Run AI detection'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a href={QUILLBOT_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700">
+                      <ExternalLink className="h-3.5 w-3.5" /> Open QuillBot AI Detector
+                    </a>
+                    <input type="number" min="0" max="100" value={score} onChange={(e) => setScore(e.target.value)} placeholder="AI score %" aria-label="QuillBot AI score in percent" className="w-28 rounded-lg border border-secondary-300 px-2 py-1.5 text-xs dark:border-secondary-600 dark:bg-secondary-900" />
+                    <button type="button" disabled={noteBusy} onClick={saveNote} className="rounded-lg border border-secondary-300 px-3 py-1.5 text-xs font-semibold text-secondary-700 hover:bg-secondary-50 disabled:opacity-60 dark:border-secondary-600 dark:text-secondary-200">
+                      {noteBusy ? 'Saving...' : aiNote ? 'Update note' : 'Save note'}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
