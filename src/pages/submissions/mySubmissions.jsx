@@ -105,7 +105,7 @@ export default function MySubmissions() {
     if (!isBackendConfigured || !user) return;
     const [subs, revs] = await Promise.all([
       supabase.from('submissions').select('*').eq('author_id', user.id).order('created_at', { ascending: false }),
-      supabase.from('reviews').select('*'),
+      supabase.rpc('author_reviews'), // safe view: no reviewer id / name / signature
     ]);
     if (subs.error) return;
     // Blind review: the author never receives reviewer names or signatures.
@@ -135,9 +135,8 @@ export default function MySubmissions() {
             const forPaper = (revs.data ?? [])
               .filter((x) => x.submission_id === r.id)
               .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-            const order = [...new Set(forPaper.map((x) => x.reviewer_id))];
             return forPaper.map((x) => {
-              const n = order.indexOf(x.reviewer_id);
+              const n = (x.reviewer_no ?? 1) - 1;
               return { x, n };
             });
           })().map(({ x, n }) => ({
