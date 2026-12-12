@@ -6,7 +6,7 @@ import SignaturePad from './signaturePad';
 import LetterPaper from '../common/letterPaper';
 import { useChair } from '../../context/chairContext';
 import { useAuth } from '../../context/authContext';
-import { LETTER_TEMPLATES, buildLetter } from '../../data/letterTemplates';
+import { LETTER_TEMPLATES, DECISION_TEMPLATES, buildLetter } from '../../data/letterTemplates';
 import { sendLetterToAuthor } from '../../lib/letterStore';
 import { supabase, isBackendConfigured } from '../../lib/supabaseClient';
 
@@ -22,11 +22,15 @@ const plusDays = (n) => longDate(new Date(Date.now() + n * 86400000));
 // draw or upload a signature, then print or send it to the author's Notifications + email.
 // Render with key={paper.id} so its state resets per paper.
 export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', saved = null, onClose }) {
-  const { signatories: roster, saveSignatory, logLetter, notify } = useChair();
+  const { signatories: roster, saveSignatory, logLetter, notify, canDecide } = useChair();
   const { user } = useAuth();
 
   const vars = useMemo(
-    () => ({ tracking: paper.id, title: paper.title, author: paper.author, date: longDate(), due: plusDays(14) }),
+    () => ({
+      tracking: paper.id, title: paper.title, author: paper.author, date: longDate(), due: plusDays(14),
+      // Conference details used by the notice template (edit them right on the sheet).
+      conference: 'Colloquium', venue: '[venue]', event_dates: '[event dates]', website: '[website]', contact_email: '[contact email]',
+    }),
     [paper]
   );
 
@@ -78,8 +82,12 @@ export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', save
     onClose();
   };
 
+  // Final-decision letters can only be sent by the Editor-in-Chief; others save a draft for the EIC.
+  const needsEic = DECISION_TEMPLATES.includes(letter.template) && !canDecide;
+
   const send = async () => {
     setError('');
+    if (needsEic) return setError('Only the Editor-in-Chief can send a decision letter. Save it as a draft and the Editor-in-Chief will review and send it.');
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Enter the author’s email address first.');
     if (!window.confirm(`Send this letter to ${email}? It will appear in their Notifications and be emailed.`)) return;
     setBusy(true);
@@ -116,7 +124,7 @@ export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', save
         </div>
         <ChairButton variant="secondary" icon={Printer} onClick={() => window.print()}>Print / PDF</ChairButton>
         <ChairButton variant="secondary" icon={Save} onClick={saveDraft} disabled={busy}>Save draft</ChairButton>
-        <ChairButton icon={Send} onClick={send} disabled={busy}>Send to author</ChairButton>
+        <ChairButton icon={Send} onClick={send} disabled={busy || needsEic}>{needsEic ? 'EIC sends this' : 'Send to author'}</ChairButton>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -138,6 +146,7 @@ export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', save
               ))}
             </div>
             <p className="mt-2 text-xs text-secondary-400">Click any text on the sheet to edit it.</p>
+            {needsEic && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">This is a final-decision letter. The Editor-in-Chief decides, so you can save a draft but not send it.</p>}
           </section>
 
           <section>
@@ -172,7 +181,7 @@ export default function LetterEditor({ paper, initialTemplate = 'ACCEPTED', save
                 </div>
               ))}
             </div>
-            {chosen.length < 3 && (
+            {chosen.length < 4 && (
               <ChairButton size="sm" variant="secondary" icon={Plus} className="mt-3" onClick={addSig}>Add signatory</ChairButton>
             )}
           </section>

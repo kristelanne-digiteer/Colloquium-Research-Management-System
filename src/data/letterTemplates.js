@@ -66,7 +66,43 @@ export const LETTER_TEMPLATES = {
     comments: ['The scope of the paper is outside the theme of this colloquium.'],
     closing: 'Sincerely,',
   },
+  // ---- Updated templates from Doc A / Ma'am Cherry (every line is editable on the sheet) ----
+  NOTICE: {
+    label: 'Notice of acceptance (conference)',
+    badge: 'NOTICE OF ACCEPTANCE',
+    heading: 'Notice of Acceptance for Paper Presentation on {conference}',
+    greeting: 'Dear: {author}',
+    intro:
+      'Congratulations! The organizing committee is pleased to inform you that your paper has been accepted for oral presentation, which will take place at {venue}. Meanwhile, your camera-ready paper will be under review upon submission and possibly recommended to be published in one of the indexed journals/proceedings partners.',
+    details: [['Paper ID', '{tracking}'], ['Paper title', '{title}']],
+    body:
+      'Please be reminded that the CONFERENCE FEE for {conference}, scheduled on {event_dates} at {venue}, should be paid seven (7) days after you receive this notice or at least three (3) weeks before the conference date.\n\nFor more information about the conference, please check the website at {website}. Also, feel free to email us at {contact_email} if you have inquiries or concerns.',
+    comments: null,
+    closing: 'Yours sincerely,\nSecretariat of {conference}',
+    signatoryLabel: 'Validated and Verified By:',
+  },
+  CERTIFICATE: {
+    label: 'Certificate of appreciation',
+    layout: 'certificate',
+    badge: 'CERTIFICATE',
+    org: 'Republic of the Philippines\nPolytechnic University of the Philippines\nOffice of the Vice President for Academic Affairs\nUniversity Teaching and Learning Development Office',
+    pre: 'This',
+    heading: 'CERTIFICATE OF APPRECIATION',
+    intro: 'is hereby given to',
+    recipient: '{author}',
+    body: 'in grateful acknowledgement of her invaluable service as',
+    highlight: 'RESOURCE SPEAKER',
+    body2:
+      'in the 14 training sessions on Learning Management System Use as part of the Training Workshop on Instructional Materials Development, PUPSTAR, and Learning Management System Use held among the officials and faculty members of the Polytechnic University of the Philippines in the fiscal year 2025 and the first half of the fiscal year 2026.',
+    footer: 'This certificate is given by the University Teaching and Learning Development Office at PUP Sta. Mesa, Manila.',
+    details: [],
+    comments: null,
+    closing: '',
+  },
 };
+
+// Templates that are a final decision on a paper: only the Editor-in-Chief may send these.
+export const DECISION_TEMPLATES = ['ACCEPTED', 'REJECTED', 'REVISIONS', 'NOTICE'];
 
 export const fillPlaceholders = (text, vars) =>
   String(text ?? '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));
@@ -75,17 +111,22 @@ export const fillPlaceholders = (text, vars) =>
 export function buildLetter(templateKey, vars) {
   const t = LETTER_TEMPLATES[templateKey];
   const f = (s) => fillPlaceholders(s, vars);
-  return {
+  const letter = {
     template: templateKey,
     badge: t.badge,
     heading: f(t.heading),
     date: vars.date,
-    greeting: `Dear ${vars.author},`,
+    greeting: t.greeting ? f(t.greeting) : `Dear ${vars.author},`,
     intro: f(t.intro),
     details: t.details.map(([k, v]) => [k, f(v)]),
     body: f(t.body),
     comments: t.comments ? [...t.comments] : null,
-    closing: t.closing,
+    closing: f(t.closing),
     tracking: vars.tracking,
   };
+  // Optional fields used by the notice (signatory label) and the certificate layout.
+  for (const k of ['layout', 'org', 'pre', 'recipient', 'highlight', 'body2', 'footer', 'signatoryLabel']) {
+    if (t[k] !== undefined) letter[k] = k === 'layout' ? t[k] : f(t[k]);
+  }
+  return letter;
 }

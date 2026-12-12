@@ -83,7 +83,7 @@ function SheetImage({ img, editable, first, last, onChange, onRemove, onMove }) 
 }
 
 // Textarea that grows with its content and looks like plain text until focused.
-function AutoText({ value, onChange, readOnly, className = '', ...rest }) {
+function AutoText({ value, onChange, readOnly, className = '', style, ...rest }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -92,7 +92,7 @@ function AutoText({ value, onChange, readOnly, className = '', ...rest }) {
     el.style.height = `${el.scrollHeight}px`;
   }, [value]);
 
-  if (readOnly) return <p className={`whitespace-pre-wrap ${className}`}>{value}</p>;
+  if (readOnly) return <p className={`whitespace-pre-wrap ${className}`} style={style}>{value}</p>;
   return (
     <textarea
       ref={ref}
@@ -100,8 +100,49 @@ function AutoText({ value, onChange, readOnly, className = '', ...rest }) {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={`block w-full resize-none overflow-hidden rounded bg-transparent outline-none ring-primary-400/60 hover:bg-primary-50/60 focus:bg-primary-50 focus:ring-2 ${className}`}
+      style={style}
       {...rest}
     />
+  );
+}
+
+
+// Certificate layout (portrait, bordered, colour band on the left). Every line is editable.
+function CertificatePaper({ letter, set, editable, signatories, fontFamily, fontSize }) {
+  const t = (key, className = '', style) => (
+    <AutoText readOnly={!editable} value={letter[key] ?? ''} onChange={(v) => set({ [key]: v })} className={`text-center ${className}`} style={style} />
+  );
+  const keep = { WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' };
+  return (
+    <div className="print-area mx-auto w-full max-w-[760px] bg-white shadow-card" style={{ fontFamily: fontFamily || undefined, fontSize, ...keep }}>
+      <div className="flex border-[6px] text-slate-900" style={{ borderColor: '#e6d4a0' }}>
+        <div className="w-16 flex-shrink-0 sm:w-24" style={{ background: 'linear-gradient(180deg,#e8a15a 0%,#b9604a 55%,#8f3a35 100%)', ...keep }} />
+        <div className="min-w-0 flex-1 px-6 py-10 text-center sm:px-10">
+          {t('org', 'text-[13px] leading-snug', { fontFamily: 'Georgia, serif' })}
+          <p className="mt-4 text-slate-400">&#10070;</p>
+          {t('pre', 'mt-4 italic')}
+          {t('heading', 'mt-4 text-4xl font-bold leading-tight', { fontFamily: 'Georgia, serif', color: '#6b2a0b' })}
+          {t('intro', 'mt-6 italic')}
+          {t('recipient', 'mt-4 text-3xl font-bold uppercase leading-tight', { color: '#3b5f8f' })}
+          {t('body', 'mt-8')}
+          {t('highlight', 'mt-1 text-2xl font-bold uppercase')}
+          {t('body2', 'mt-1 leading-relaxed')}
+          {t('footer', 'mt-6 leading-relaxed')}
+          <div className="mt-12 flex flex-wrap justify-center gap-x-12 gap-y-6">
+            {signatories.map((s, i) => (
+              <div key={s.id ?? i} className="min-w-[200px]">
+                <div className="flex h-14 items-end justify-center">
+                  {s.signature_url ? <img src={s.signature_url} alt={`Signature of ${s.full_name}`} className="max-h-14 max-w-[200px] object-contain" /> : editable ? <span className="text-[11px] italic text-slate-300 print:hidden">no signature yet</span> : null}
+                </div>
+                <p className="text-sm font-bold uppercase">{s.full_name}</p>
+                <p className="text-xs italic text-slate-600">{s.position}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-8 text-[11px] text-slate-400">Ref {letter.tracking} &middot; {letter.date}</p>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -156,6 +197,10 @@ export default function LetterPaper({ letter, onChange, signatories, editable = 
   const setDetail = (i, col, v) =>
     set({ details: letter.details.map((row, j) => (j === i ? (col === 0 ? [v, row[1]] : [row[0], v]) : row)) });
   const setComment = (i, v) => set({ comments: letter.comments.map((c, j) => (j === i ? v : c)) });
+
+  if (letter.layout === 'certificate') {
+    return <CertificatePaper letter={letter} set={set} editable={editable} signatories={signatories} fontFamily={fontFamily} fontSize={fontSize} />;
+  }
 
   return (
     <div
@@ -250,6 +295,9 @@ export default function LetterPaper({ letter, onChange, signatories, editable = 
 
       <div className="mt-8">
         <AutoText readOnly={!editable} value={letter.closing} onChange={(v) => set({ closing: v })} />
+        {letter.signatoryLabel !== undefined && (
+          <AutoText readOnly={!editable} value={letter.signatoryLabel} onChange={(v) => set({ signatoryLabel: v })} className="mt-4 text-sm font-semibold" />
+        )}
         <div className="mt-3 flex flex-wrap gap-x-12 gap-y-6">
           {signatories.map((s, i) => (
             <div key={s.id ?? i} className="min-w-[180px]">

@@ -26,8 +26,9 @@ const formatDate = () =>
   new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
 export function ChairProvider({ children }) {
-  const { profile, user } = useAuth();
+  const { profile, user, isEic } = useAuth();
   const [submissions, setSubmissions] = useState([]);
+  const [eicExists, setEicExists] = useState(false);
   const [reviewers, setReviewers] = useState([]);
   const [dbLetters, setDbLetters] = useState([]); // sent letters archived in public.letters
   // Drafts (and a fallback copy of sent letters) are kept here and in localStorage, so a reload
@@ -67,6 +68,8 @@ export function ChairProvider({ children }) {
   const toastTimer = useRef(null);
 
   const chairName = profile?.full_name || 'EC Chair';
+  // The Editor-in-Chief decides. If no one holds that role yet, the chair can still decide (so nothing gets stuck).
+  const canDecide = isEic || !eicExists;
 
   const notify = useCallback((message) => {
     setToast(message);
@@ -79,7 +82,7 @@ export function ChairProvider({ children }) {
       setLoading(false);
       return;
     }
-    const [subsRes, asgRes, revRes, profRes, trackRes, letRes, sigRes] = await Promise.all([
+    const [subsRes, asgRes, revRes, profRes, trackRes, letRes, sigRes, cmtRes] = await Promise.all([
       supabase.from('submissions').select('*').order('created_at', { ascending: false }),
       supabase.from('reviewer_assignments').select('*'),
       supabase.from('reviews').select('*'),
@@ -87,6 +90,7 @@ export function ChairProvider({ children }) {
       supabase.from('reviewer_tracks').select('user_id, track_code'),
       supabase.from('letters').select('id, reference_code, letter_type, template_used, content, signatories_data, generated_at, submission_id').order('generated_at'),
       supabase.from('letter_signatories').select('*').eq('is_active', true).order('created_at'),
+      supabase.from('manuscript_comments').select('submission_id, comment_text, anchor_data, created_at').or('anchor_data->>kind.eq.EIC_RECOMMENDATION,anchor_data->>kind.eq.EIC_DECISION').order('created_at', { ascending: false }),
     ]);
 
     const firstError = [subsRes, asgRes, revRes, profRes].find((r) => r.error)?.error;
@@ -97,6 +101,8 @@ export function ChairProvider({ children }) {
     }
 
     const profiles = profRes.data ?? [];
+    setEicExists(profiles.some((p) => (p.roles ?? []).some((r) => String(r).toUpperCase() === 'EDITOR_IN_CHIEF')));
+    const notes = cmtRes.data ?? [];
     const nameOf = Object.fromEntries(profiles.map((p) => [p.id, p.full_name || 'Unnamed user']));
     const assignments = asgRes.data ?? [];
     const reviews = revRes.data ?? [];
@@ -122,6 +128,11 @@ export function ChairProvider({ children }) {
       const asg = assignments.filter((a) => a.submission_id === s.id);
       const revs = reviews.filter((r) => r.submission_id === s.id && r.review_round === s.review_round);
       const total = asg.length;
+      // Latest recommendation / final decision recorded for this paper (newest first).
+      const mine = notes.filter((n) => n.submission_id === s.id);
+      const rec = mine.find((n) => n.anchor_data?.kind === 'EIC_RECOMMENDATION');
+      const fin = mine.find((n) => n.anchor_data?.kind === 'EIC_DECISION');
+      const pendingRec = rec && (!fin || rec.created_at > fin.created_at) ? rec : null;
       return {
         id: s.tracking_number || s.id.slice(0, 8),
         dbId: s.id,
@@ -138,7 +149,12 @@ export function ChairProvider({ children }) {
         submittedAt: fmtDate(s.created_at),
         reviewsDone: revs.length,
         reviewsTotal: total,
-        consensus: total === 0 ? 'No reviewer assigned yet' : `${revs.length}/${total} reviews submitted`,
+        consensus:
+          (total === 0 ? 'No reviewer assigned yet' : `${revs.length}/${total} reviews submitted`) +
+          (pendingRec ? ` · Awaiting EIC decision (recommended: ${pendingRec.anchor_data?.label ?? ''} by ${pendingRec.anchor_data?.by ?? 'a chair'})` : '') +
+          (fin ? ` · Final decision: ${fin.anchor_data?.label ?? ''} (${fin.anchor_data?.by ?? ''})` : ''),
+        pendingRecommendation: pendingRec ? pendingRec.anchor_data : null,
+        finalDecision: fin ? fin.anchor_data : null,
         assignments: asg.map((a) => ({
           id: a.id,
           reviewerId: a.reviewer_id,
@@ -368,8 +384,29 @@ export function ChairProvider({ children }) {
     notify(`Cleared ${targets.length} letter${targets.length === 1 ? '' : 's'}.`);
   };
 
+  // Recommendations and final decisions are kept as comments on the paper (documentation for the conference).
+  const addNote = async (dbId, kind, label, text) => {
+    if (!dbId || !user) return;
+    const { error } = await supabase.from('manuscript_comments').insert({
+      submission_id: dbId, user_id: user.id, comment_text: text,
+      anchor_data: { kind, label, by: `${chairName}${isEic ? ' (Editor-in-Chief)' : ''}` },
+    });
+    if (error) console.warn('[Colloquium] Could not record note:', error.message);
+  };
+  const NO_RIGHT = 'Only the Editor-in-Chief can make the final decision. Use "Recommend" so the Editor-in-Chief can decide.';
+
+  // EC Chair (not the EIC) suggests a decision; the Editor-in-Chief confirms or overrides it.
+  const recommendDecision = async (paperId, label) => {
+    const paper = submissions.find((p) => p.id === paperId);
+    if (!paper) return;
+    await addNote(paper.dbId, 'EIC_RECOMMENDATION', label, `Recommended to the Editor-in-Chief: ${label}.`);
+    notify(`Recommendation sent: ${label} for ${paper.id}. The Editor-in-Chief will decide.`);
+    await load();
+  };
+
   // Open the paper for revision: the author can then replace the file and resubmit (same submission).
   const requestRevision = async (paperId, days = 14) => {
+    if (!canDecide) return notify(NO_RIGHT);
     const paper = submissions.find((p) => p.id === paperId);
     if (!paper) return;
     const due = new Date(Date.now() + days * 86400000).toISOString();
@@ -382,11 +419,13 @@ export function ChairProvider({ children }) {
       message: `${paper.id}: replace your file and resubmit by ${fmtDate(due)}.`,
       data: { submissionId: paper.dbId, trackingNumber: paper.id },
     });
+    await addNote(paper.dbId, 'EIC_DECISION', 'Revisions requested', `Final decision: revisions requested (due ${fmtDate(due)}).`);
     notify(`Revision requested for ${paper.id}. The author can now replace the file and resubmit.`);
     await load();
   };
 
   const setDecision = async (paperId, dbStatus, message) => {
+    if (!canDecide) return notify(NO_RIGHT);
     const paper = submissions.find((p) => p.id === paperId);
     if (!paper) return;
     const { error } = await supabase.from('submissions').update({ status: dbStatus, updated_at: new Date().toISOString() }).eq('id', paper.dbId);
@@ -398,6 +437,7 @@ export function ChairProvider({ children }) {
       message: `${paper.id}: ${paper.title}`,
       data: { submissionId: paper.dbId, trackingNumber: paper.id },
     });
+    await addNote(paper.dbId, 'EIC_DECISION', dbStatus === 'REJECTED' ? 'Rejected' : 'Accepted', `Final decision: ${dbStatus === 'REJECTED' ? 'rejected' : 'accepted'}.`);
     notify(message);
     await load();
   };
@@ -458,11 +498,11 @@ export function ChairProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      submissions, reviewers, letters, signatories, chairName, loading, loadError, userId: user?.id,
+      submissions, reviewers, letters, signatories, chairName, loading, loadError, userId: user?.id, isEic, canDecide, eicExists, recommendDecision,
       notify, assignReviewer, requestRevision, unassignReviewer, deleteReview, deleteSubmission, deleteLetter, clearLetters, deleteAllSubmissions, setReviewerRole, approveSubmission, rejectSubmission, saveSignatory, logLetter, reload: load,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [submissions, reviewers, letters, signatories, chairName, loading, loadError]
+    [submissions, reviewers, letters, signatories, chairName, loading, loadError, canDecide]
   );
 
   return (

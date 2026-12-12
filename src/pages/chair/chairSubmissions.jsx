@@ -23,7 +23,7 @@ function Keywords({ list }) {
 }
 
 export default function ChairSubmissions() {
-  const { submissions, approveSubmission, rejectSubmission, requestRevision, deleteSubmission, loading, loadError } = useChair();
+  const { submissions, approveSubmission, rejectSubmission, requestRevision, deleteSubmission, loading, loadError, canDecide, isEic, recommendDecision } = useChair();
   const [view, setView] = useState('card');
   const [query, setQuery] = useState('');
   const [assignId, setAssignId] = useState(null);
@@ -60,19 +60,28 @@ export default function ChairSubmissions() {
     { label: 'Assign Reviewer', icon: UserPlus, onClick: () => setAssignId(p.id) },
     { label: 'Reviewer scores', icon: ClipboardList, onClick: () => setScoresId(p.id) },
     { label: 'Write decision letter', icon: FileSignature, onClick: () => openLetter(p.id, p.status === 'Rejected' ? 'REJECTED' : p.status === 'Resubmission' ? 'REVISIONS' : 'ACCEPTED') },
-    {
-      label: 'Request revision', icon: ClipboardList,
-      onClick: () => window.confirm(`Ask the author of ${p.id} to revise and resubmit (14 days)?`) && requestRevision(p.id),
-    },
-    { divider: true },
-    {
-      label: 'Approve Submission', icon: CheckCircle2, tone: 'success',
-      onClick: () => window.confirm(`Officially APPROVE submission ${p.id}?`) && approveSubmission(p.id),
-    },
-    {
-      label: 'Reject Submission', icon: Ban, tone: 'danger',
-      onClick: () => window.confirm(`Mark ${p.id} as Rejected?`) && rejectSubmission(p.id),
-    },
+    ...(canDecide
+      ? [
+          {
+            label: 'Request revision', icon: ClipboardList,
+            onClick: () => window.confirm(`Ask the author of ${p.id} to revise and resubmit (14 days)?`) && requestRevision(p.id),
+          },
+          { divider: true },
+          {
+            label: isEic ? 'Final decision: Approve' : 'Approve Submission', icon: CheckCircle2, tone: 'success',
+            onClick: () => window.confirm(`Officially APPROVE submission ${p.id}?`) && approveSubmission(p.id),
+          },
+          {
+            label: isEic ? 'Final decision: Reject' : 'Reject Submission', icon: Ban, tone: 'danger',
+            onClick: () => window.confirm(`Mark ${p.id} as Rejected?`) && rejectSubmission(p.id),
+          },
+        ]
+      : [
+          { divider: true },
+          { label: 'Recommend: Approve', icon: CheckCircle2, tone: 'success', onClick: () => window.confirm(`Recommend APPROVING ${p.id} to the Editor-in-Chief? They make the final decision.`) && recommendDecision(p.id, 'Approve') },
+          { label: 'Recommend: Revisions', icon: ClipboardList, onClick: () => window.confirm(`Recommend REVISIONS for ${p.id} to the Editor-in-Chief?`) && recommendDecision(p.id, 'Revisions') },
+          { label: 'Recommend: Reject', icon: Ban, tone: 'danger', onClick: () => window.confirm(`Recommend REJECTING ${p.id} to the Editor-in-Chief?`) && recommendDecision(p.id, 'Reject') },
+        ]),
     {
       label: 'Delete Submission', icon: Trash2, tone: 'danger',
       onClick: () => window.confirm(`Permanently delete ${p.id} (${p.title})? Its reviews, reviewer assignments and uploaded file are removed too. This cannot be undone.`) && deleteSubmission(p.id),

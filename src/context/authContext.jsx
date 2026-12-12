@@ -7,7 +7,7 @@ const DEV_BYPASS = import.meta.env.VITE_DEV_BYPASS_AUTH === 'true';
 
 // profiles.roles is a text[] (default {'AUTHOR'}). Anyone holding one of these
 // can open the EC Chair side; everybody else only ever sees the Author / Reviewer side.
-const ADMIN_ROLES = ['ADMIN', 'EC_CHAIR'];
+const ADMIN_ROLES = ['ADMIN', 'EC_CHAIR', 'EDITOR_IN_CHIEF'];
 const ROLE_STORAGE_KEY = 'colloquium-active-role';
 
 const MOCK_USER = {
@@ -64,6 +64,11 @@ export function AuthProvider({ children }) {
 
   const isAdmin = useMemo(
     () => (profile?.roles ?? []).some((r) => ADMIN_ROLES.includes(String(r).toUpperCase())),
+    [profile?.roles]
+  );
+  // The Editor-in-Chief (profiles.roles has EDITOR_IN_CHIEF) is the lead panel: only they make final decisions.
+  const isEic = useMemo(
+    () => (profile?.roles ?? []).some((r) => String(r).toUpperCase() === 'EDITOR_IN_CHIEF'),
     [profile?.roles]
   );
   // Non-admins are always on the 'author' (Author / Reviewer) side, whatever is in localStorage.
@@ -285,6 +290,7 @@ export function AuthProvider({ children }) {
       loading,
       activeRole,
       isAdmin,
+      isEic,
       setActiveRole,
       signUp,
       signInWithPassword,
@@ -297,7 +303,7 @@ export function AuthProvider({ children }) {
       updateProfile,
       signOut,
     }),
-    [session, profile, loading, activeRole, isAdmin]
+    [session, profile, loading, activeRole, isAdmin, isEic]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
