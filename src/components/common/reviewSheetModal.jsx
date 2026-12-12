@@ -4,8 +4,13 @@ import LetterPaper from './letterPaper';
 import { reviewSheet } from '../../lib/db';
 
 // Read-only review feedback document: opened by the EC Chair and by the paper's author.
-export default function ReviewSheetModal({ review, trackingNumber, title, onClose }) {
-  const { letter, signatories } = reviewSheet({ review, trackingNumber, title });
+// anonymous = author view: hides the reviewer's name and e-signature (blind review).
+export default function ReviewSheetModal({ review, trackingNumber, title, onClose, anonymous = false }) {
+  const sheet = reviewSheet({ review, trackingNumber, title });
+  const { letter } = sheet;
+  const signatories = anonymous
+    ? [{ id: 'anon', full_name: review.reviewerName || 'Reviewer', position: 'Peer Reviewer', signature_url: null }]
+    : sheet.signatories;
   return createPortal(
     <div className="print-portal fixed inset-0 z-[90] overflow-y-auto bg-secondary-100 p-4 sm:p-8 dark:bg-secondary-950">
       <div className="mx-auto mb-4 flex max-w-[760px] justify-end gap-2 print:hidden">

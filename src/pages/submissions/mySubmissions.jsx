@@ -103,13 +103,13 @@ export default function MySubmissions() {
   // Load this author's own submissions + the reviews on them (live)
   const loadPapers = useCallback(async () => {
     if (!isBackendConfigured || !user) return;
-    const [subs, revs, who] = await Promise.all([
+    const [subs, revs] = await Promise.all([
       supabase.from('submissions').select('*').eq('author_id', user.id).order('created_at', { ascending: false }),
       supabase.from('reviews').select('*'),
-      supabase.rpc('my_review_reviewers'),
     ]);
     if (subs.error) return;
-    const reviewerName = Object.fromEntries((who.data ?? []).map((w) => [w.reviewer_id, w.full_name]));
+    // Blind review: the author never receives reviewer names or signatures.
+    // Each reviewer is just "Reviewer 1, 2, ..." in the order they submitted (stable per paper).
     setPapers(
       subs.data.map((r) => {
         const status = authorStatus(r.status, r.revision_deadline);
@@ -131,8 +131,17 @@ export default function MySubmissions() {
           iconType: 'file',
           borderClass: border,
           badgeClass: badge,
-          reviews: (revs.data ?? []).filter((x) => x.submission_id === r.id).map((x, n) => ({
-            reviewer: `${reviewerName[x.reviewer_id] || `Reviewer ${n + 1}`}${r.review_round > 1 ? ` (round ${x.review_round})` : ''}`,
+          reviews: (() => {
+            const forPaper = (revs.data ?? [])
+              .filter((x) => x.submission_id === r.id)
+              .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            const order = [...new Set(forPaper.map((x) => x.reviewer_id))];
+            return forPaper.map((x) => {
+              const n = order.indexOf(x.reviewer_id);
+              return { x, n };
+            });
+          })().map(({ x, n }) => ({
+            reviewer: `Reviewer ${n + 1}${r.review_round > 1 ? ` (round ${x.review_round})` : ''}`,
             status: decisionLabel(x.decision),
             rating: x.rating != null ? `${x.rating}/5` : null,
             comments: x.comments_summary || '',
@@ -141,9 +150,9 @@ export default function MySubmissions() {
               decision: x.decision,
               comments: x.comments_summary,
               letter: x.feedback_letter?.letter ?? null,
-              signatories: x.feedback_letter?.signatories ?? null,
+              signatories: null, // never pass the reviewer's name / e-signature to the author
               createdAt: x.created_at,
-              reviewerName: reviewerName[x.reviewer_id] || `Reviewer ${n + 1}`,
+              reviewerName: `Reviewer ${n + 1}`,
             },
           })),
           abstract: r.abstract,
@@ -1039,7 +1048,7 @@ export default function MySubmissions() {
       )}
 
       {sheet && selectedPaper && (
-        <ReviewSheetModal review={sheet} trackingNumber={selectedPaper.id} title={selectedPaper.title} onClose={() => setSheet(null)} />
+        <ReviewSheetModal anonymous review={sheet} trackingNumber={selectedPaper.id} title={selectedPaper.title} onClose={() => setSheet(null)} />
       )}
 
       {/* PDF / NOTICE PREVIEWER MODAL */}
